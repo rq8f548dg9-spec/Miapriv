@@ -430,7 +430,11 @@ export const SKILLS = [
       const free = spendable(v, mandate)
       const last = lastChange('assistenza')
       if (last && daysBetween(last.on, asOf) < 21) return []
-      if (s.backlog > Math.max(20, (known(v.customers) ? v.customers : 0) * 0.05) && free !== ND && free >= 30 * s.costPerLevel) {
+      // Senza assistenza (livello 0) l'arretrato cresce senza limite e i clienti se ne vanno: ripristinare
+      // un livello non è una spesa di crescita e non aspetta un mese di cassa libera. Basta che la cassa
+      // non sia critica (le competenze che spendono si fermano già con la cassa critica).
+      const restore = s.level === 0 && known(v.customers) && v.customers > 0
+      if (s.backlog > Math.max(20, (known(v.customers) ? v.customers : 0) * 0.05) && free !== ND && (restore || free >= 30 * s.costPerLevel)) {
         return [{ type: 'assistenza', action: { level: s.level + 1, from: s.level }, rationale: `arretrato di ${s.backlog} richieste`, expected: expect('backlog', 'down', s.backlog, asOf), target: 'assistenza', lever: { key: 'assistenza', dir: 'up' } }]
       }
       const founderCovers = s.founder > 0 && s.level === 1 && s.tickets / v.window * 1.2 <= s.founder
