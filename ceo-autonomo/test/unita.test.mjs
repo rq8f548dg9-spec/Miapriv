@@ -14,6 +14,7 @@ import { applyAction, createMarket, observe, stepDay } from '../src/sim/market.m
 import { reconcile } from '../src/sim/accounts.mjs'
 import { drawWorld } from '../src/sim/worlds.mjs'
 import { runBaselineWorld, runCeoWorld } from '../src/sim/runner.mjs'
+import { adBudgets, bestOutcome, oracleGrid, policyActions, runPolicyWorld } from '../src/sim/oracle.mjs'
 import { simMandate, viewFromSim } from '../src/sim/adapter.mjs'
 import { EMPTY_VIEW } from '../src/view.mjs'
 
@@ -451,4 +452,30 @@ test('scanner dei segreti: rileva una chiave costruita a runtime, ignora example
   assert.equal(r.ignored.length, 0)
   // Il valore trovato non esce mai in chiaro dal risultato serializzato.
   assert.equal(JSON.stringify(r).includes(key), false)
+})
+
+test('oracolo della prova C: griglia completa, prezzi e budget nei limiti del mandato', () => {
+  for (const model of ['saas', 'ecommerce', 'services']) {
+    const mandate = simMandate(model, { days: 540 })
+    const grid = oracleGrid(model, mandate)
+    // 8 livelli di budget × (uniforme + 3 canali) × 5 prezzi × 3 livelli di assistenza.
+    assert.equal(grid.length, 8 * 4 * 5 * 3, model)
+    assert.equal(new Set(grid.map(c => JSON.stringify(c))).size, grid.length, `${model}: combinazioni ripetute`)
+    for (const c of grid) {
+      assert.ok(c.price >= mandate.pricing.minEur && c.price <= mandate.pricing.maxEur, `${model}: prezzo ${c.price} fuori mandato`)
+      const ads = Object.values(adBudgets(c, mandate)).reduce((a, b) => a + b, 0)
+      assert.ok(ads <= mandate.budget.monthlyEur / 30 + 0.02, `${model}: budget ${ads} oltre il mensile/30`)
+      assert.equal(policyActions(c, mandate).length, 5)
+    }
+  }
+  // Chi sopravvive batte chi fallisce; fra le fallite (tutte a cassa 0) vince chi resiste di più.
+  assert.equal(bestOutcome([{ bankrupt: true, finalCash: 0, survivedDays: 300 }, { bankrupt: false, finalCash: 5, survivedDays: 540 }]).survivedDays, 540)
+  assert.equal(bestOutcome([{ bankrupt: true, finalCash: 0, survivedDays: 300 }, { bankrupt: true, finalCash: 0, survivedDays: 400 }]).survivedDays, 400)
+  // La politica parte dal giorno 14 e il tetto mensile della carta vale anche per l'oracolo.
+  const mandate = simMandate('saas', { days: 60 })
+  const combo = oracleGrid('saas', mandate).find(c => c.adPct === 100 && c.allocation === 'social' && c.priceLevel === '1x' && c.support === 2)
+  const r = runPolicyWorld({ seed: 'oracolo', model: 'saas', world: drawWorld('oracolo', 'saas'), days: 60, combo })
+  assert.equal(r.state.history[13].adSpend, 0)
+  assert.ok(r.state.history[14].adSpend > 0)
+  for (const m of [0, 1]) assert.ok(r.state.history.slice(m * 30, m * 30 + 30).reduce((s, h) => s + h.discretionary, 0) <= mandate.budget.monthlyEur + 1)
 })
