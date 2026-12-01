@@ -114,6 +114,10 @@ export const ALLOWLIST = [
     type: 'email', path: /^ceo-autonomo\/src\/channels\.mjs$/, value: /^[a-z]@[a-z]\.it$/,
     reason: 'segnaposto di una lettera nel commento che documenta il formato del mittente: nessuna persona',
   },
+  {
+    type: 'email', path: /^ceo-autonomo\/finale\/prova-b\.mjs$/, value: /^onboarding@resend\.dev$/i,
+    reason: 'mittente pubblico di prova di Resend (documentato dal fornitore per gli account senza dominio verificato): non è la casella di una persona',
+  },
   // Fixture dei test (ceo-autonomo/test/): le chiavi finte come `sk_live_aaa`,
   // `re_test_finta` e `xkeysib-abc123def456` sono più corte dei formati veri e
   // i riconoscitori non le prendono, quindi non serve escluderle. Se una prova
