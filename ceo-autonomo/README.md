@@ -9,10 +9,14 @@ Un CEO che gestisce da solo le aziende che il proprietario gli affida, dentro Cl
 
 ## Come si usa
 
-1. Apri Claude Code in questa cartella. All'avvio l'hook mostra dove era rimasto il CEO e il lotto di oggi.
+1. Apri Claude Code in questa cartella. All'avvio l'hook ti mostra dove era rimasto il CEO e se il lotto di oggi è già uscito.
+   Solo la prima volta, **dal tuo terminale**, crea la chiave di firma con `node bin/ceo.mjs owner chiave` e annota l'impronta. La frase segreta non viene salvata da nessuna parte.
 2. Per affidare un'azienda: `/affida <id> <nome>`. Segue il colloquio. Poi approva il mandato **dal tuo terminale**: `node bin/ceo.mjs owner approva-mandato <id>`.
 3. Ogni giorno: `/ceo`. Il CEO esegue il ciclo e i compiti, e scrive il rapporto (`node bin/ceo.mjs rapporto <id>`).
-4. Per rispondere a una voce del lotto (pagamento eseguito, decisione approvata o respinta), sempre dal tuo terminale: `node bin/ceo.mjs owner risposta <id> <voce> <eseguito|approvata|respinta> [--rif <riferimento>]`.
+4. Per rispondere a una voce del lotto (pagamento eseguito, decisione approvata o respinta), sempre dal tuo terminale: `node bin/ceo.mjs owner risposta <id> <voce> <eseguito|approvata|respinta|letto> [--rif <riferimento>]`. Ogni risposta si firma con la tua frase segreta. In Git Bash su Windows anteponi `winpty`.
+5. Per i canali di uscita (email, LinkedIn) e le fonti (Stripe), le chiavi vanno solo nelle variabili d'ambiente `CEO_<ID>__<NOME>`. Per Stripe usa solo una chiave *restricted* in sola lettura (`rk_...`).
+
+Per lavorare sul codice del CEO, non per gestire, avvia Claude Code con `CEO_SVILUPPO=1`: altrimenti l'hook impedisce di modificarlo.
 
 I dati delle aziende stanno in `dati/`, che non è versionata. In alternativa li puoi tenere nella cartella indicata da `CEO_DATA`. Le credenziali sono solo variabili d'ambiente `CEO_<ID>__<NOME>`.
 

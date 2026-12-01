@@ -22,12 +22,12 @@ import { sendOutbox } from '../src/dispatch.mjs'
 import { act, executeDecision } from '../src/gateway.mjs'
 import { approveMandate, draftMandate, INTERVIEW, loadMandate, needsSignature, nextMandateVersion } from '../src/mandate.mjs'
 import { readMemory } from '../src/memory.mjs'
-import { openTasks } from '../src/metrics.mjs'
+import { metricsView, openTasks } from '../src/metrics.mjs'
 import { batchMarkdown, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../src/owner.mjs'
 import { buildReport } from '../src/report.mjs'
 import { recordReviewNote } from '../src/review.mjs'
 import { addSiteUrl, checkSite, listScans, listSiteUrls, scanSite } from '../src/site.mjs'
-import { addSource, fetchSnapshot, listSources, syncSources } from '../src/sources.mjs'
+import { addSource, removeSource, fetchSnapshot, listSources, syncSources } from '../src/sources.mjs'
 import { closeTask } from '../src/tasks.mjs'
 import { calibrateTwin, predict, twinErrors, twinStatus } from '../src/twin.mjs'
 import { setActive, usageSummary } from '../src/usage.mjs'
@@ -41,10 +41,12 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
   mandato <id> --risposte <file.json>         scrive la bozza di mandato dalle risposte
   mandato <id> --mostra                       mostra il mandato
   fonte <id> aggiungi --id S --connettore C [--opzioni JSON]
-  fonte <id> elenco | sincronizza [--data D] | scarica <fonte>
+  fonte <id> aggiungi --id S --connettore csv-voci --percorso FILE --fornisce costs[,adSpend]
+  fonte <id> elenco | sincronizza [--data D] | scarica <fonte> | rimuovi <fonte>
   ciclo <id> [--data AAAA-MM-GG]              un ciclo di gestione (riprende da solo se interrotto)
   compiti <id>                                compiti aperti, con la funzione che li esegue
-  compito <id> fatto <compito> --esito "..."  chiude un compito
+  compito <id> fatto|bloccato <compito> --esito "..."   chiude un compito
+  decisioni <id> | memoria <id> | aziende | interruzioni   letture
   decidi <id> --file <decisione.json>         registra ed esegue una decisione della sessione
   agisci <id> --file <azione.json>            azione esterna tramite il gateway (pubblica, email, ...)
   canale <id> collega --canale C --connettore resend|brevo|linkedin [--opzioni JSON]
@@ -64,7 +66,7 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
 
   owner chiave                                SOLO il proprietario: crea la chiave di firma (frase segreta)
   owner approva-mandato <id>                  SOLO il proprietario, da terminale, con firma
-  owner risposta <id> <voce> <eseguito|approvata|respinta> [--rif R]`
+  owner risposta <id> <voce> <eseguito|approvata|respinta|letto> [--rif R]`
 
 function parse(argv) {
   const args = []
@@ -85,17 +87,59 @@ function parse(argv) {
 
 const today = () => localDate()
 const out = value => console.log(typeof value === 'string' ? value : JSON.stringify(value, null, 2))
-const readJsonFile = file => JSON.parse(readFileSync(file, 'utf8'))
+/** Un file JSON dato dall'utente: errori comprensibili, non stack trace. */
+function readJsonFile(file) {
+  let text
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {
+    throw new Usage(`file non trovato o illeggibile: ${file}`)
+  }
+  try {
+    return JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch (error) {
+    throw new Usage(`il file ${file} non è un JSON valido (${error.message})`)
+  }
+}
+
+/** Opzioni JSON da riga di comando; --percorso evita di dover scrivere un percorso Windows dentro il JSON. */
+function jsonOption(opts) {
+  let value = {}
+  if (opts.opzioni && opts.opzioni !== true) {
+    try {
+      value = JSON.parse(opts.opzioni)
+    } catch (error) {
+      throw new Usage(`--opzioni non è un JSON valido (${error.message}). Per un percorso usare --percorso "C:\\cartella\\file.csv"`)
+    }
+  }
+  if (opts.percorso && opts.percorso !== true) value.path = opts.percorso
+  if (opts.fornisce && opts.fornisce !== true) value.provides = String(opts.fornisce).split(',').map(x => x.trim())
+  return value
+}
 
 class Usage extends Error {}
+
+const MANDATE_TEMPLATE = JSON.stringify({
+  product: { model: 'abbonamento | vendita | servizi', descrizione: 'che cosa vende e a chi', repo: 'percorso del repository del prodotto (facoltativo)' },
+  currency: 'EUR',
+  budget: { monthlyEur: 500, perOperationEur: 200, cashReserveEur: 1000 },
+  pricing: { minEur: 19, maxEur: 49, maxChangePct: 10 },
+  channels: ['email', 'linkedin'],
+  tone: 'diretto, concreto, niente promesse',
+  limits: { maxDiscountPct: 10, refundAutoEur: 50, forbiddenClaims: ['intelligenza artificiale'], forbiddenActions: [] },
+  objectives: [{ metric: 'revenue', target: 1000, deadline: 'AAAA-MM-GG', label: 'fatturato a 30 giorni' }],
+}, null, 2)
 
 function need(value, what) {
   if (value === undefined || value === true || value === '') throw new Usage(`manca ${what}`)
   return value
 }
 
-async function confirmFromOwner(question, expected) {
-  if (!process.stdin.isTTY) throw new Refusal('comando del proprietario: serve un terminale interattivo (non lo può eseguire la sessione Claude)', 'proprietario')
+const NO_TTY = 'comando del proprietario: serve un terminale interattivo, e non lo può eseguire la sessione Claude. Su Windows con Git Bash usare "winpty node bin/ceo.mjs ...", oppure PowerShell o il Prompt dei comandi'
+
+async function confirmFromOwner(question, expected, { signed = false } = {}) {
+  // Dove la firma è obbligatoria il terminale non serve più a proteggere: senza la frase segreta non si firma.
+  if (!process.stdin.isTTY && !signed) throw new Refusal(NO_TTY, 'proprietario')
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   const answer = (await rl.question(question)).trim()
   rl.close()
@@ -104,25 +148,37 @@ async function confirmFromOwner(question, expected) {
 
 /** Frase segreta senza eco sul terminale. */
 async function askSecret(question) {
-  if (!process.stdin.isTTY) throw new Refusal('comando del proprietario: serve un terminale interattivo', 'proprietario')
+  if (!process.stdin.isTTY) {
+    // Terminali senza modalità grezza (Git Bash/mintty): la frase si legge da una riga, visibile.
+    process.stdout.write(`${question}(attenzione: il testo sarà visibile) `)
+    const rl = createInterface({ input: process.stdin })
+    const line = await new Promise(resolve => rl.once('line', resolve))
+    rl.close()
+    return String(line ?? '')
+  }
   process.stdout.write(question)
   return await new Promise((resolve, reject) => {
     let value = ''
     process.stdin.setRawMode(true)
     process.stdin.resume()
     process.stdin.setEncoding('utf8')
-    const onData = ch => {
-      if (ch === '\r' || ch === '\n' || ch === '\u0004') {
-        process.stdin.setRawMode(false)
-        process.stdin.pause()
-        process.stdin.off('data', onData)
-        process.stdout.write('\n')
-        resolve(value)
-      } else if (ch === '\u0003') {
-        process.stdin.setRawMode(false)
-        reject(new Refusal('annullato'))
-      } else if (ch === '\u007f') value = value.slice(0, -1)
-      else value += ch
+    // Un incolla arriva come un blocco unico: si legge carattere per carattere.
+    const onData = chunk => {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n' || ch === '\u0004') {
+          process.stdin.setRawMode(false)
+          process.stdin.pause()
+          process.stdin.off('data', onData)
+          process.stdout.write('\n')
+          resolve(value)
+          return
+        } else if (ch === '\u0003') {
+          process.stdin.setRawMode(false)
+          reject(new Refusal('annullato'))
+          return
+        } else if (ch === '\u007f' || ch === '\b') value = value.slice(0, -1)
+        else value += ch
+      }
     }
     process.stdin.on('data', onData)
   })
@@ -151,13 +207,17 @@ async function main() {
       let c
       try {
         c = openCompany(undefined, need(id, 'l\'id dell\'azienda'))
-      } catch {
+        if (opts.tipo && opts.tipo !== c.kind) out(`Attenzione: l'azienda ${c.id} esiste già come "${c.kind}"; il tipo non si cambia.`)
+      } catch (error) {
+        if (error.code === 'isolamento') throw error
         c = createCompany(undefined, { id, name: opts.nome ?? id, kind: opts.tipo ?? 'reale' })
       }
       const m = loadMandate(c)
       out(`Azienda ${c.id} (${c.kind}); mandato: ${m.status}.\nDomande del colloquio (da porre al proprietario tutte insieme, una sola volta):`)
       for (const [i, q] of INTERVIEW.entries()) out(`${i + 1}. [${q.key}] ${q.question}`)
-      return out(`\nScrivi le risposte in un JSON con le chiavi ${INTERVIEW.map(q => q.key).join(', ')} e poi: node bin/ceo.mjs mandato ${c.id} --risposte <file.json>`)
+      out(`\nScrivi le risposte in un file JSON con questa forma (gli importi "...Eur" sono nella valuta di "currency"):`)
+      out(MANDATE_TEMPLATE)
+      return out(`Poi: node bin/ceo.mjs mandato ${c.id} --risposte <file.json>`)
     }
     case 'mandato': {
       const c = ctx()
@@ -167,7 +227,8 @@ async function main() {
     }
     case 'fonte': {
       const c = ctx()
-      if (sub === 'aggiungi') return out(addSource(c, { id: need(opts.id, '--id'), connector: need(opts.connettore, '--connettore'), options: opts.opzioni ? JSON.parse(opts.opzioni) : {} }))
+      if (sub === 'aggiungi') return out(addSource(c, { id: need(opts.id, '--id'), connector: need(opts.connettore, '--connettore'), options: jsonOption(opts) }))
+      if (sub === 'rimuovi') return out(removeSource(c, need(rest[0], 'la fonte')))
       if (sub === 'sincronizza') return out(syncSources(c, { asOf }))
       if (sub === 'scarica') return out(await fetchSnapshot(c, need(rest[0], 'la fonte')))
       return out(listSources(c))
@@ -175,6 +236,7 @@ async function main() {
     case 'ciclo': {
       const c = ctx()
       const r = runCycle(c, { asOf })
+      if (r.alreadyDone) return out(`Il ciclo del ${r.asOf} per ${c.id} è già completo: niente da rifare. Per un nuovo ciclo serve una data successiva.`)
       return out({ ...(r.out?.warning ? { avviso: r.out.warning } : {}), azienda: c.id, data: r.asOf, ripreso: r.resumed, da: r.started, fasi: r.done, decisioni: r.out?.decided?.length ?? 0, verificate: r.out?.verified?.length ?? 0, eseguite: r.out?.executed ?? [], revisione: r.out?.review?.flags?.map(f => f.reason) ?? [], prossimo: cycleState(c).next ?? 'ciclo completo' })
     }
     case 'compiti': {
@@ -188,11 +250,23 @@ async function main() {
     }
     case 'decidi': {
       const c = ctx()
-      const d = recordDecision(c, { ...readJsonFile(need(opts.file, '--file')), createdOn: asOf, by: 'sessione' })
+      const input = readJsonFile(need(opts.file, '--file'))
+      // Lo stesso file nello stesso giorno è la stessa decisione: rilanciarlo non crea un secondo effetto (né un secondo pagamento).
+      const key = input.key ?? `sessione:${asOf}:${sha256(canonical({ type: input.type, action: input.action })).slice(0, 16)}`
+      if (input.expected && input.expected.baseline === undefined) {
+        const now = metricsView(c, { asOf, windowDays: input.expected.windowDays ?? 14 }).metrics[input.expected.metric]
+        if (now && typeof now.value === 'number') input.expected.baseline = now.value
+      }
+      const d = recordDecision(c, { ...input, key, createdOn: asOf, by: 'sessione' })
+      if (d.status !== 'registrata') return out({ decisione: d.id, nota: 'decisione già registrata con questo contenuto oggi: nessun nuovo effetto', stato: d.status })
       return out({ decisione: d.id, funzioni: d.functions, esecuzione: executeDecision(c, getDecision(c, d.id), { asOf }) })
     }
-    case 'agisci':
-      return out(act(ctx(), readJsonFile(need(opts.file, '--file')), { asOf }))
+    case 'agisci': {
+      const r = act(ctx(), readJsonFile(need(opts.file, '--file')), { asOf })
+      out(r)
+      if (r.status === 'bloccata') process.exitCode = 1
+      return
+    }
     case 'canale': {
       const c = ctx()
       if (sub === 'collega') return out(connectChannel(c, { channel: need(opts.canale, '--canale'), connector: need(opts.connettore, '--connettore'), options: opts.opzioni ? JSON.parse(opts.opzioni) : {} }))
@@ -219,6 +293,7 @@ async function main() {
       return out(buildReport(ctx(), { asOf }).markdown)
     case 'lotto': {
       // Il lotto vale per il giorno di calendario vero: una data diversa non apre un secondo momento.
+      if (opts.data) out(`Nota: il lotto vale per il giorno di calendario di oggi (${today()}); --data non si applica.`)
       const { batch } = dailyBrief(undefined, { asOf: today() })
       return out(batch ? batchMarkdown(batch) : `Nessuna voce per il proprietario il ${asOf}.`)
     }
@@ -229,7 +304,10 @@ async function main() {
     }
     case 'gemello': {
       const c = ctx()
-      if (sub === 'calibra') return out(calibrateTwin(c, { asOf }))
+      if (sub === 'calibra') {
+        const p = calibrateTwin(c, { asOf })
+        return out({ base: p.basis, calibratoIl: p.calibratedOn, giorni: p.windowDays, ordiniAlGiorno: p.dailyOrders, valoriOrdine: p.orderValues.length, quotaRimborsi: p.refundRate, stato: twinStatus(c) })
+      }
       if (sub === 'prevedi') {
         const decision = readJsonFile(need(opts.file, '--file'))
         return out(predict(c, { decisionId: decision.key ?? `manuale-${Date.now()}`, metric: 'revenue', horizonDays: 14, runs: 500, asOf, decision }))
@@ -256,7 +334,7 @@ async function main() {
         const c = openCompany(undefined, need(cid, 'l\'id dell\'azienda'))
         const m = loadMandate(c)
         out(JSON.stringify(m.mandate, null, 2))
-        await confirmFromOwner(`Approvi questo mandato per ${c.id}? Digita l'id dell'azienda per confermare: `, c.id)
+        await confirmFromOwner(`Approvi questo mandato per ${c.id}? Digita l'id dell'azienda per confermare: `, c.id, { signed: needsSignature(c) })
         const signature = needsSignature(c) ? await ownerSignature(mandateMessage(c.id, c.kind, nextMandateVersion(c), sha256(canonical(m.mandate)))) : null
         return out(approveMandate(c, { by: 'proprietario', confirm: c.id, signature }))
       }
@@ -266,7 +344,8 @@ async function main() {
         const voce = ownerItems(c).find(i => i.id === item)
         if (!voce) throw new Refusal(`voce sconosciuta: ${item}`)
         out(JSON.stringify(itemContent(voce), null, 2))
-        await confirmFromOwner(`Confermi "${answer}" per ${item}? Digita ${answer} per confermare: `, answer)
+        if (!['eseguito', 'approvata', 'respinta', 'letto'].includes(answer)) throw new Usage(`risposta non valida: ${answer} (eseguito, approvata, respinta, letto)`)
+        await confirmFromOwner(`Confermi "${answer}" per ${item}? Digita ${answer} per confermare: `, answer, { signed: needsSignature(c) })
         const signature = needsSignature(c) ? await ownerSignature(answerMessage(c.id, item, answer, itemContent(voce))) : null
         const r = recordOwnerAnswer(c, item, { answer, ref: opts.rif ?? null, asOf, signature })
         if (voce.kind === 'decisione' && voce.decisionId) {
@@ -280,7 +359,7 @@ async function main() {
         return out(r)
       }
       if (action === 'chiave') {
-        if (ownerKeyExists()) return out(`Chiave del proprietario già presente, impronta ${ownerFingerprint()}`)
+        if (ownerKeyExists()) return out(`Chiave del proprietario già presente, impronta ${ownerFingerprint()}. Se non l'hai creata tu, fermati: qualcun altro (anche la sessione) l'ha creata.`)
         const a = await askSecret('Scegli una frase segreta (almeno 10 caratteri): ')
         if (a !== (await askSecret('Ripetila: '))) throw new Refusal('le due frasi non coincidono')
         return out(`Chiave creata, impronta ${createOwnerKey(undefined, a)}`)
@@ -310,7 +389,7 @@ async function main() {
 
 main().catch(error => {
   if (error instanceof Usage) {
-    console.error(`${error.message}\n\n${HELP}`)
+    console.error(`${error.message}\n(node bin/ceo.mjs aiuto per l'elenco dei comandi)`)
     process.exit(2)
   }
   if (error instanceof Refusal) {

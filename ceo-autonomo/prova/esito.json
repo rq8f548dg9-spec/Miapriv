@@ -22,7 +22,7 @@
   "interruzione": {
     "asOf": "2011-02-02",
     "next": "agisci",
-    "summary": "CEO autonomo — dati in /home/user/Miapriv/ceo-autonomo/prova/dati\n- negozio-uci (prova): mandato approvato; ciclo del 2011-02-02 interrotto: riprende da \"agisci\" (fatte: sincronizza, verifica, revisione, decidi); decisioni da verificare 2; voci per il proprietario aperte 0.\nProssimo passo: per ogni azienda (negozio-uci) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti aperti con node bin/ceo.mjs compiti <id>.",
+    "summary": "CEO autonomo — dati in /home/user/Miapriv/ceo-autonomo/prova/dati\nNessuna chiave di firma del proprietario: la crea solo lui, dal suo terminale (node bin/ceo.mjs owner chiave).\n- negozio-uci (prova): mandato approvato; ciclo del 2011-02-02 interrotto: riprende da \"agisci\" (fatte: sincronizza, verifica, revisione, decidi); decisioni da verificare 2; compiti aperti 9; voci per il proprietario aperte 0. Dati storici: usare --data (dopo 2011-01-26).\nProssimo passo: per ogni azienda (negozio-uci) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti aperti con node bin/ceo.mjs compiti <id>.",
     "decisionsAfterStop": 9
   },
   "decisioni": 15,

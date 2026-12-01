@@ -10,12 +10,12 @@ Azienda di prova (dati veri forniti come file); valuta GBP. Fonti fra parentesi.
 - Clienti attivi ultimi 30 giorni: 936 (30 giorni prima: 807) _(v-067ad56a9595f904, v-3bce9e6b6d2e2166 +1260)_
 - Clienti nuovi ultimi 30 giorni: 433 (30 giorni prima: 409) _(v-067ad56a9595f904, v-3bce9e6b6d2e2166 +431)_
 - Valore medio ordine ultimi 30 giorni: 492,29 GBP (30 giorni prima: 467,02 GBP) _(v-067ad56a9595f904, v-3bce9e6b6d2e2166 +2774)_
-- Costi ultimi 30 giorni: N/D — fonte non collegata: costs _(compito:collegare-costs)_
-- Spesa pubblicitaria ultimi 30 giorni: N/D — fonte non collegata: adSpend _(compito:collegare-adSpend)_
-- Cassa ultimi 30 giorni: N/D — fonte non collegata: cash _(compito:collegare-cash)_
+- Costi ultimi 30 giorni: N/D — fonte non collegata o in errore (costs) _(compito:collegare-costs)_
+- Spesa pubblicitaria ultimi 30 giorni: N/D — fonte non collegata o in errore (adSpend) _(compito:collegare-adSpend)_
+- Cassa ultimi 30 giorni: N/D — fonte non collegata o in errore (cash) _(compito:collegare-cash)_
 
 ## Obiettivi del mandato
-- Mandato: approvato _(mandato:8a9f28d44405)_
+- Mandato: approvato (versione 1, senza firma); chiave del proprietario: assente _(mandato:8a9f28d44405)_
 - fatturato a 30 giorni di 700.000 GBP entro 2011-03-31: oggi 683.303,46 GBP su 30 giorni contro 700000 (98% dell'obiettivo) _(v-067ad56a9595f904, v-3bce9e6b6d2e2166 +1386)_
 - 300 clienti nuovi in 30 giorni entro 2011-03-31: oggi 433 su 30 giorni contro 300 (144% dell'obiettivo) _(v-067ad56a9595f904, v-3bce9e6b6d2e2166 +431)_
 

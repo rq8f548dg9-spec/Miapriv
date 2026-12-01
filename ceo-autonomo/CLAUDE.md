@@ -24,6 +24,10 @@ Ciò che deve valere a prescindere da come ragioni è già codice. Si tratta del
 3. **Stato reale.** Verifica prodotto, clienti, conti e affermazioni pubbliche. Registra ogni affermazione con la sua prova (`affermazioni <id> aggiungi`) e verificala (`affermazioni <id> verifica`). Poi registra le pagine pubbliche dell'azienda (`sito <id> aggiungi --url U`, una per pagina: home, prezzi, funzionalità, chi siamo) e lancia `sito <id> scansiona`. Ogni frase vietata dal mandato, falsa o non verificabile diventa un compito (`legale` per le false e vietate, `prodotto` per le promesse da verificare). Ciò che è falso o non verificabile si corregge prima di agire: finché quei compiti sono aperti non si lanciano campagne né contatti. Ripeti la scansione dopo ogni correzione del sito.
 4. **Ciclo di gestione** verso il traguardo del mandato. Per un prodotto non lanciato, il primo traguardo è il primo cliente pagante.
 
+## Prima di affidare un'azienda reale
+
+Il proprietario crea la sua chiave di firma **dal suo terminale**, una volta: `node bin/ceo.mjs owner chiave`. Poi annota l'impronta che il comando gli mostra. Quell'impronta compare nel lotto, nel rapporto e all'avvio: se cambia, non si firma niente. Tu non crei mai la chiave e non esegui comandi `owner`.
+
 ## Regole che non si negoziano
 
 - **Non paghi mai.** Ogni spesa diventa un'istruzione per il proprietario, nel suo lotto giornaliero. L'hook `guard` blocca le API di pagamento.
@@ -51,3 +55,4 @@ Ciò che deve valere a prescindere da come ragioni è già codice. Si tratta del
 
 - Si usa solo la standard library di Node 20+. Le prove si lanciano con `npm test`; quelle di accettazione con `npm run accettazione` (il collaudo completo richiede alcuni minuti).
 - Le prove in `test/accettazione/` sono congelate: non si modificano per farle passare.
+- Da una sessione di gestione il codice e le regole del CEO non si modificano: l'hook lo blocca. Per lavorare sul CEO, il proprietario avvia Claude Code con `CEO_SVILUPPO=1`.

@@ -89,3 +89,19 @@ Perché: fra la messa in uscita e l'invio passano ore o giorni, e intanto un con
 Si scaricano solo URL http(s) verso host pubblici. Localhost, reti private, link-local, IPv4 mappato e loopback IPv6 sono rifiutati alla configurazione, a ogni redirect (al massimo 3) e al momento della connessione, con un lookup DNS controllato. Tempo e dimensione sono limitati (10 s, 2 MB).
 Perché: è già successo che una pagina pubblica descrivesse un'AI che nel codice non c'era. Il gateway controllava solo ciò che il CEO pubblica, non ciò che l'azienda dichiarava già. L'euristica delle promesse sbaglia in entrambe le direzioni, per questo non dice mai "falso": chiede di registrare l'affermazione con la sua prova.
 Limiti: si legge solo l'HTML servito, quindi restano fuori il testo generato da JavaScript, le immagini e i PDF. Le frasi si dividono sulla punteggiatura, e un'abbreviazione ("es.") può spezzarle. Le richieste non passano da un proxy HTTP.
+
+**D23 — La firma copre il contenuto, il tipo d'azienda e la versione del mandato.**
+La firma del mandato include l'id, il tipo d'azienda, una versione che cresce sempre e l'hash del mandato. La firma di una risposta include il contenuto della voce: tipo e azione della decisione, oppure importo, beneficiario e valuta del pagamento. Una decisione si esegue solo se, al momento dell'esecuzione, è identica a quella firmata. Ogni risposta è firmata, anche "respinta" e "letto". Serve la firma per ogni azienda che non sia di prova o simulata, e per tutte appena esiste la chiave del proprietario. La chiave la crea solo `owner chiave`: un'approvazione non la crea mai.
+Perché: la seconda revisione di sicurezza ha mostrato quattro aggiramenti. La sessione creava la chiave da sola attraverso un terminale simulato; declassava l'azienda per togliere la firma; gonfiava l'importo di una decisione già approvata; rimetteva in vigore un mandato vecchio già firmato.
+
+**D24 — Codice e regole del CEO non si modificano da una sessione di gestione.**
+L'hook `guard` blocca le scritture su `src/`, `hooks/`, `bin/`, `test/`, `.claude/`, `CLAUDE.md` e `package.json` della cartella del CEO. Le blocca da Edit e Write, da script shell e da strumenti MCP. Per sviluppare il CEO, il proprietario avvia Claude Code con `CEO_SVILUPPO=1`: una sessione non può cambiare l'ambiente degli hook. Il prodotto dell'azienda, che sta in un'altra cartella, resta modificabile dalla funzione Prodotto. L'impronta della chiave del proprietario compare nel lotto, nel rapporto e all'avvio, perché una chiave sostituita si deve notare.
+Limite: lo stesso utente del sistema operativo resta l'ultimo confine (D13). Uno script che costruisce i percorsi a pezzi sfugge all'hook. La protezione completa richiede che la sessione giri con un utente che non può scrivere nel codice né nella chiave.
+
+**D25 — Il budget mensile vale per la somma delle spese del mese.**
+Una decisione coperta da sola, ma che con le istruzioni di pagamento già emesse nel mese supera `monthlyEur`, va al proprietario. Una decisione rilanciata con lo stesso contenuto nello stesso giorno è la stessa decisione e non genera un secondo pagamento.
+Perché: nel collaudo da proprietario, lanciare due volte lo stesso file di decisione produceva due pagamenti.
+
+**D26 — Un numero senza dati freschi o da una fonte in errore è N/D, non 0.**
+Una metrica è N/D se l'ultima voce delle sue fonti è più vecchia di 14 giorni, se la fonte non si è letta all'ultima sincronizzazione, o se mescola valute diverse. Ogni importo porta la sua valuta, e quella predefinita di una fonte è la valuta del mandato. I pagamenti eseguiti dal proprietario compaiono nel rapporto come voce a sé: non sono "i costi" dell'azienda, che restano N/D finché non c'è una fonte completa.
+Perché: dati fermi letti come "ordini scesi a zero" facevano partire decisioni sbagliate e lezioni false; una fonte illeggibile appariva come "Costi 0,00".
