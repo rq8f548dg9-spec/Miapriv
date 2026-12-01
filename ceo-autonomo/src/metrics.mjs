@@ -8,7 +8,8 @@
  */
 
 import { entries as ledgerEntries, entryId } from './ledger.mjs'
-import { listSources, observations as ledgerObservations, providedMetrics, provides, rereadSource } from './sources.mjs'
+import { ownerItems } from './owner.mjs'
+import { healthySources, listSources, observations as ledgerObservations, providedMetrics, provides, rereadSource } from './sources.mjs'
 import { listTasks } from './tasks.mjs'
 import { ND, Refusal, round2 } from './util.mjs'
 
@@ -29,6 +30,7 @@ const HOW_TO_CONNECT = {
   leads: 'contatti per canale (csv-metriche) da analytics o CRM',
 }
 
+const STALE_DAYS = 14
 const sumCents = list => list.reduce((s, e) => s + e.amountCents, 0)
 const ids = list => list.map(e => e.id)
 
@@ -61,6 +63,7 @@ const DEFS = {
     },
   },
   costs: { needs: 'costs', unit: 'valuta', formula: 'somma dei costi nella finestra', calc: ({ inWindow }) => money(inWindow('costo')) },
+  ownerPayments: { needs: 'ownerPayments', unit: 'valuta', stale: false, formula: 'pagamenti eseguiti dal proprietario e confermati nella finestra', calc: ({ inWindow }) => money(inWindow('costo')) },
   adSpend: { needs: 'adSpend', unit: 'valuta', formula: 'costi di categoria pubblicita nella finestra', calc: ({ inWindow }) => money(inWindow('costo').filter(e => e.category === 'pubblicita')) },
   fees: { needs: 'fees', unit: 'valuta', formula: 'commissioni di incasso nella finestra', calc: ({ inWindow }) => money(inWindow('costo').filter(e => e.category === 'commissioni')) },
   cash: {
@@ -69,7 +72,7 @@ const DEFS = {
     formula: 'ultimo saldo di cassa registrato',
     calc: ({ all, asOf }) => {
       const last = all.filter(e => e.type === 'cassa' && e.date <= asOf).sort((a, b) => a.date.localeCompare(b.date)).at(-1)
-      return last ? { value: last.amountCents / 100, sources: [last.id] } : { value: ND, sources: [] }
+      return last ? { value: last.amountCents / 100, sources: [last.id], currency: last.currency } : { value: ND, sources: [], missing: 'nessun saldo registrato' }
     },
   },
   leads: { needs: 'leads', unit: 'numero', formula: 'somma dei contatti nella finestra', calc: ({ obsInWindow }) => obsSum(obsInWindow('leads')) },
@@ -78,8 +81,9 @@ const DEFS = {
 
 function money(list) {
   // Valute diverse non si sommano: meglio N/D di un numero sbagliato.
-  if (new Set(list.map(e => e.currency)).size > 1) return { value: ND, sources: ids(list), note: 'valute diverse' }
-  return { value: round2(sumCents(list) / 100), sources: ids(list) }
+  const currencies = new Set(list.map(e => e.currency))
+  if (currencies.size > 1) return { value: ND, sources: ids(list), missing: `valute diverse (${[...currencies].join(', ')})` }
+  return { value: round2(sumCents(list) / 100), sources: ids(list), currency: [...currencies][0] ?? null }
 }
 function count(list) {
   return { value: list.length, sources: ids(list) }
@@ -110,9 +114,17 @@ function computeAll({ all: everything, obs: allObs, asOf, windowDays, provided, 
       out[name] = { value: ND, sources: [], formula: def.formula, missing: def.needs }
       continue
     }
-    const ok = providers.get(def.needs)
+    const ok = providers.get(def.needs) ?? new Set()
     const all = everything.filter(e => ok.has(e.source.sourceId))
     const obs = allObs.filter(o => ok.has(o.source.sourceId))
+    // Dati fermi: se l'ultima voce delle fonti è di oltre 14 giorni prima, la finestra non è misurata.
+    if (def.stale !== false) {
+      const last = [...all, ...obs].reduce((max, e) => (e.date > max ? e.date : max), '')
+      if (last && last < addDays(asOf, -STALE_DAYS)) {
+        out[name] = { value: ND, sources: [], formula: def.formula, missing: `dati fermi al ${last}` }
+        continue
+      }
+    }
     const inWindow = type => all.filter(e => e.type === type && e.date > from && e.date <= asOf)
     const obsInWindow = metric => obs.filter(o => o.metric === metric && o.date > from && o.date <= asOf)
     out[name] = { ...def.calc({ all, inWindow, obsInWindow, from, asOf }), formula: def.formula, unit: def.unit }
@@ -128,8 +140,8 @@ function computeAll({ all: everything, obs: allObs, asOf, windowDays, provided, 
 /** Vista delle metriche ad `asOf`, con la finestra precedente per i confronti. */
 /** Per ogni metrica fornita, gli id delle fonti che la forniscono. */
 function providerMap(ctx) {
-  const map = new Map()
-  for (const source of listSources(ctx)) {
+  const map = new Map([['ownerPayments', new Set(['proprietario'])]])
+  for (const source of healthySources(ctx)) {
     for (const need of provides(source)) {
       if (!map.has(need)) map.set(need, new Set())
       map.get(need).add(source.id)
@@ -143,7 +155,7 @@ export function metricsView(ctx, { asOf, windowDays = 30 }) {
   const obs = ledgerObservations(ctx).filter(o => o.date <= asOf)
   const provided = providedMetrics(ctx)
   const providers = providerMap(ctx)
-  const currency = all.find(e => e.type === 'ricavo')?.currency ?? 'EUR'
+  const currency = ctx.read('mandate.json', null)?.mandate?.currency ?? all.find(e => e.type === 'ricavo')?.currency ?? 'EUR'
   return {
     asOf,
     windowDays,
@@ -164,7 +176,7 @@ export function reconstruct(ctx, metric, { asOf, windowDays = 30 }) {
   const all = []
   const obs = []
   for (const source of listSources(ctx)) {
-    if (!provides(source).some(p => needed.includes(p))) continue
+    if (source.lastError || !provides(source).some(p => needed.includes(p))) continue
     const read = rereadSource(ctx, source)
     // Le istantanee possono sovrapporsi: una voce conta una volta, come nel registro.
     const seen = new Set(all.map(e => e.id))
@@ -176,6 +188,14 @@ export function reconstruct(ctx, metric, { asOf, windowDays = 30 }) {
       }
     }
     for (const o of read.observations) if (o.date <= asOf) obs.push(o)
+  }
+  // I pagamenti confermati dal proprietario si rileggono dalle sue risposte.
+  if (needed.includes('ownerPayments')) {
+    for (const i of ownerItems(ctx)) {
+      if (i.kind !== 'pagamento' || i.answer?.answer !== 'eseguito' || i.answer.on > asOf) continue
+      const source = { connector: 'conferma-proprietario', sourceId: 'proprietario', ref: `${i.id}${i.answer.ref ? `:${i.answer.ref}` : ''}` }
+      all.push({ date: i.answer.on, type: 'costo', amountCents: i.amountCents, currency: i.currency ?? 'EUR', category: i.category ?? null, source, id: entryId(source) })
+    }
   }
   return computeAll({ all, obs, asOf, windowDays, provided: providedMetrics(ctx), providers: providerMap(ctx) })[metric].value
 }

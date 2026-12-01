@@ -31,7 +31,7 @@ function companiesDir(root) {
 }
 
 function companyDir(root, id) {
-  if (typeof id !== 'string' || !COMPANY_ID.test(id)) throw new Refusal(`id azienda non valido: ${JSON.stringify(id)}`, 'isolamento')
+  if (typeof id !== 'string' || !COMPANY_ID.test(id)) throw new Refusal(`id azienda non valido: ${JSON.stringify(id)} (fino a 41 caratteri: lettere minuscole e cifre, separate da un trattino singolo, es. "negozio-roma")`, 'isolamento')
   return join(resolve(companiesDir(root)), id)
 }
 

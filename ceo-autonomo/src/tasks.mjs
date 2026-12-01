@@ -27,6 +27,7 @@ export function addTask(ctx, { id, type, text, fn, decisionId = null, createdOn 
 export function closeTask(ctx, id, { result, asOf = null, status = 'fatto' }) {
   const data = ctx.read(TASKS, { tasks: [] })
   const task = data.tasks.find(t => t.id === id)
+  if (!task && /^collegare-/.test(id)) throw new Refusal(`"${id}" si chiude da solo quando la fonte è collegata: node bin/ceo.mjs fonte <azienda> aggiungi ...`)
   if (!task) throw new Refusal(`compito sconosciuto: ${id}`)
   if (!['fatto', 'annullato', 'bloccato'].includes(status)) throw new Refusal(`stato non valido: ${status}`)
   Object.assign(task, { status, result: String(result ?? ''), closedOn: asOf })

@@ -44,6 +44,7 @@ export function optOut(ctx, id, { asOf }) {
   if (c) c.optedOutOn = asOf
   else data.contacts.push({ id, email: null, basis: null, evidence: null, recordedOn: asOf, optedOutOn: asOf })
   ctx.write(FILE, data)
+  return { id, optOut: asOf, nota: 'non verrà più contattato, nemmeno con un altro id e la stessa email' }
 }
 
 export function canContact(ctx, id) {

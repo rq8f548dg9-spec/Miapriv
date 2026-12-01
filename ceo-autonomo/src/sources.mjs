@@ -60,6 +60,27 @@ export function parseCsv(input, { separator = null } = {}) {
   return body.map(r => Object.fromEntries(header.map((h, i) => [h.trim(), r[i] ?? ''])))
 }
 
+/** Intestazioni italiane degli export: data, tipo, categoria, importo, riferimento, cliente. */
+const HEADER_ALIASES = { data: 'date', tipo: 'type', categoria: 'category', importo: 'amount', rif: 'ref', riferimento: 'ref', cliente: 'customer' }
+function italianHeaders(row) {
+  const out = {}
+  for (const [k, v] of Object.entries(row)) out[HEADER_ALIASES[k.trim().toLowerCase()] ?? k.trim().toLowerCase()] = v
+  return out
+}
+
+/** Tipi di voce accettati, anche nelle forme che un estratto conto usa. */
+export const TYPE_ALIASES = { ricavo: 'ricavo', entrata: 'ricavo', vendita: 'ricavo', rimborso: 'rimborso', costo: 'costo', spesa: 'costo', uscita: 'costo', cassa: 'cassa', saldo: 'cassa' }
+
+/** "€ 1.234,50" o "12,00 €": via simboli e spazi; la virgola decimale si riconosce anche senza opzione. */
+function cleanAmount(text, opts) {
+  let t = String(text ?? '').replace(/[€$£\s\u00a0]/g, '').replace(/^EUR|EUR$|^GBP|GBP$/i, '')
+  if (!opts.decimalComma && /^-?\d+,\d{1,2}$/.test(t)) {
+    opts.decimalComma = true
+    return t
+  }
+  return t
+}
+
 /** AAAA-MM-GG oppure GG/MM/AAAA (export italiani) → AAAA-MM-GG. */
 function isoDate(text) {
   const t = String(text ?? '').trim()
@@ -142,10 +163,12 @@ export const CONNECTORS = {
       const entries = []
       const refs = new Set()
       let skipped = 0
-      for (const row of parseCsv(readFileSync(path, 'utf8'), { separator: source.options.separator ?? null })) {
-        const amount = money4(row.amount, opts)
+      for (const raw of parseCsv(readFileSync(path, 'utf8'), { separator: source.options.separator ?? null })) {
+        const row = italianHeaders(raw)
+        const amount = money4(cleanAmount(row.amount, opts), opts)
         const date = isoDate(row.date)
-        if (amount === null || !date || !row.ref || !row.type) {
+        const type = TYPE_ALIASES[String(row.type ?? '').trim().toLowerCase()] ?? null
+        if (amount === null || !date || !row.ref || !type) {
           skipped += 1
           continue
         }
@@ -154,7 +177,7 @@ export const CONNECTORS = {
         refs.add(row.ref)
         entries.push({
           date,
-          type: row.type,
+          type,
           amountCents: Math.round(amount / 100),
           currency: source.options.currency ?? 'EUR',
           category: row.category || null,
@@ -266,9 +289,14 @@ export function provides(source) {
   return c.provides ?? c.providesFrom(source)
 }
 
-/** Metriche fornite da almeno una fonte configurata. */
+/** Fonti utilizzabili: configurate e non in errore all'ultima lettura. */
+export function healthySources(ctx) {
+  return listSources(ctx).filter(s => !s.lastError)
+}
+
+/** Metriche fornite da almeno una fonte funzionante; i pagamenti confermati dal proprietario ci sono sempre. */
 export function providedMetrics(ctx) {
-  return new Set(listSources(ctx).flatMap(provides))
+  return new Set([...healthySources(ctx).flatMap(provides), 'ownerPayments'])
 }
 
 /**
@@ -299,16 +327,36 @@ function assertOwnPath(ctx, path) {
   }
 }
 
-export function addSource(ctx, { id, connector, options = {} }) {
-  assertOwnPath(ctx, options.path)
+export function addSource(ctx, { id, connector, options: input = {} }) {
+  const options = { ...input }
   if (!CONNECTORS[connector]) throw new Refusal(`connettore sconosciuto: ${connector} (${Object.keys(CONNECTORS).join(', ')})`)
-  if (!/^[a-z0-9-]{2,40}$/.test(id)) throw new Refusal(`id fonte non valido: ${id}`)
+  if (!/^[a-z0-9-]{2,40}$/.test(String(id))) throw new Refusal(`id fonte non valido: ${id} (2-40 caratteri: lettere minuscole, cifre, trattini)`)
+  if (CONNECTORS[connector].kind === 'file') {
+    if (!options.path) throw new Refusal('manca il percorso del file (--percorso)')
+    // Percorso assoluto: un percorso relativo cambierebbe significato lanciando il comando da un'altra cartella.
+    options.path = resolve(options.path)
+    if (!existsSync(options.path)) throw new Refusal(`file inesistente: ${options.path}`)
+  }
+  if (CONNECTORS[connector].providesFrom && !(Array.isArray(options.provides) && options.provides.length)) {
+    throw new Refusal(`indicare quali metriche fornisce la fonte, per esempio "provides": ["costs"] (possibili: revenue, refunds, orders, customers, costs, adSpend, cash, leads, tickets)`)
+  }
+  // Valuta: quella dichiarata, altrimenti quella del mandato.
+  options.currency ??= ctx.read('mandate.json', null)?.mandate?.currency ?? 'EUR'
+  assertOwnPath(ctx, options.path)
   if (JSON.stringify(options).match(/sk_live|sk_test|eyJ[a-zA-Z0-9_-]{20,}/)) throw new Refusal('le credenziali non si scrivono nella configurazione: usare una variabile d\'ambiente')
   const data = ctx.read(SOURCES, { sources: [] })
   data.sources = data.sources.filter(s => s.id !== id)
   data.sources.push({ id, connector, options, imports: [] })
   ctx.write(SOURCES, data)
   return data.sources.at(-1)
+}
+
+export function removeSource(ctx, id) {
+  const data = ctx.read(SOURCES, { sources: [] })
+  if (!data.sources.some(s => s.id === id)) throw new Refusal(`fonte sconosciuta: ${id}`)
+  data.sources = data.sources.filter(s => s.id !== id)
+  ctx.write(SOURCES, data)
+  return { rimossa: id, nota: 'le voci già importate restano nel registro, ma non contano più nelle metriche' }
 }
 
 /** Scarica un'istantanea remota e la salva con data: unica parte asincrona. */
@@ -341,9 +389,12 @@ export function syncSources(ctx, { asOf }) {
         knownObs.add(o.id)
       }
       if (hash && source.imports.at(-1)?.hash !== hash) source.imports.push({ hash, asOf })
+      source.lastError = null
       imported.push({ source: source.id, added: added.length, skipped })
     } catch (error) {
-      // Una fonte illeggibile è un fatto da riportare, non un motivo per fermare il ciclo.
+      // Una fonte illeggibile è un fatto da riportare, non un motivo per fermare il ciclo;
+      // finché resta in errore le sue metriche valgono N/D, non 0.
+      source.lastError = { message: error.message, asOf }
       failed.push({ source: source.id, error: error.message })
     }
   }

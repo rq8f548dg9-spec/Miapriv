@@ -38,8 +38,9 @@ const LABELS = {
   costs: 'Costi',
   adSpend: 'Spesa pubblicitaria',
   cash: 'Cassa',
+  ownerPayments: 'Pagamenti eseguiti dal proprietario',
 }
-const MONEY = new Set(['revenue', 'refunds', 'netRevenue', 'avgOrderValue', 'costs', 'adSpend', 'cash'])
+const MONEY = new Set(['revenue', 'refunds', 'netRevenue', 'avgOrderValue', 'costs', 'adSpend', 'cash', 'ownerPayments'])
 
 function fmt(value, money, currency) {
   if (value === ND || typeof value !== 'number') return 'N/D'
@@ -65,9 +66,13 @@ export function buildReport(ctx, { asOf }) {
   for (const metric of Object.keys(LABELS)) {
     const m = mv.metrics[metric]
     const prev = mv.previous[metric]?.value
-    const trend = m.value !== ND && typeof prev === 'number' ? ` (30 giorni prima: ${fmt(prev, MONEY.has(metric), cur)})` : ''
-    const missing = m.value === ND ? ` — fonte non collegata: ${m.missing}` : ''
-    metricLine('fatturato', metric, `${LABELS[metric]} ultimi ${WINDOW} giorni: ${fmt(m.value, MONEY.has(metric), cur)}${trend}${missing}`)
+    // La valuta è quella delle voci della metrica; il rapporto non converte, e valute diverse danno N/D.
+    const ccy = m.currency ?? cur
+    const trend = m.value !== ND && typeof prev === 'number' ? ` (30 giorni prima: ${fmt(prev, MONEY.has(metric), mv.previous[metric]?.currency ?? ccy)})` : ''
+    const why = !m.missing ? 'nessun dato' : /^(dati fermi|valute diverse|nessun saldo)/.test(m.missing) ? m.missing : `fonte non collegata o in errore (${m.missing})`
+    const missing = m.value === ND ? ` — ${why}` : ''
+    if (metric === 'ownerPayments' && m.value === 0) continue
+    metricLine('fatturato', metric, `${LABELS[metric]} ultimi ${WINDOW} giorni: ${fmt(m.value, MONEY.has(metric), ccy)}${trend}${missing}`)
   }
 
   const { mandate, status, hash, version, signed } = loadMandate(ctx)
@@ -139,7 +144,7 @@ export function buildReport(ctx, { asOf }) {
   lines.push({ section: 'consumi', kind: 'consumi', value: usage.equivalentCostEur, sources: usage.entries.length ? usage.entries.slice(-20) : ['consumi.jsonl'], text: verdict })
 
   // Ogni sezione ha un tetto: il taglio a 45 righe non deve mai far sparire il proprietario o i consumi.
-  const CAPS = { fatturato: 10, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, affermazioni: 1, consumi: 1 }
+  const CAPS = { fatturato: 11, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, affermazioni: 1, consumi: 1 }
   const kept = Object.keys(CAPS).flatMap(sec => lines.filter(l => l.section === sec).slice(0, CAPS[sec])).slice(0, MAX_LINES)
   const markdown = toMarkdown(ctx, asOf, cur, kept)
   ctx.write('rapporto.json', { asOf, lines: kept })

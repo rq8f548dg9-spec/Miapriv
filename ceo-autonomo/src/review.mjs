@@ -15,7 +15,7 @@ import { listActions, outbox } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
 import { metricsView } from './metrics.mjs'
 import { OBLIGATIONS } from './org.mjs'
-import { sha256 } from './util.mjs'
+import { Refusal, sha256 } from './util.mjs'
 
 const STATE = 'review-state.json'
 const LOG = 'reviews.jsonl'
@@ -140,6 +140,6 @@ export function reviewSite(ctx, findings, { asOf }) {
 
 /** Esito del revisore qualitativo (subagente), registrato accanto ai controlli automatici. */
 export function recordReviewNote(ctx, { asOf, verdict, text, about = [] }) {
-  if (!['conferma', 'segnala'].includes(verdict)) throw new Error('verdetto: conferma o segnala')
+  if (!['conferma', 'segnala'].includes(verdict)) throw new Refusal(`verdetto non valido: ${verdict} (conferma oppure segnala)`)
   return record(ctx, 'nota', asOf, { verdict, text, about })
 }

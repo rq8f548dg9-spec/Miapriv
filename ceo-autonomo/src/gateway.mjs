@@ -19,7 +19,7 @@ import { checkText } from './claims.mjs'
 import { canContact } from './consent.mjs'
 import { updateDecision } from './decisions.mjs'
 import { covers, loadMandate } from './mandate.mjs'
-import { addOwnerItem, paymentInstruction } from './owner.mjs'
+import { addOwnerItem, ownerItems, paymentInstruction } from './owner.mjs'
 import { addTask } from './tasks.mjs'
 import { Refusal, sha256 } from './util.mjs'
 
@@ -104,6 +104,12 @@ function queue(ctx, asOf, action, claimsUsed) {
   return { status: configured ? 'in-invio' : 'pronta', reasons: configured ? [`in uscita: parte con node bin/ceo.mjs invia ${ctx.id}`] : [`canale ${action.channel} non collegato: in uscita`], id, claimsUsed }
 }
 
+/** Spese già impegnate nel mese di calendario (istruzioni di pagamento non respinte, rimborsi esclusi). */
+export function monthSpentEur(ctx, asOf) {
+  const month = asOf.slice(0, 7)
+  return ownerItems(ctx).filter(i => i.kind === 'pagamento' && String(i.createdOn).slice(0, 7) === month && i.answer?.answer !== 'respinta' && i.category !== 'rimborso').reduce((sum, i) => sum + i.amountCents / 100, 0)
+}
+
 /** Quanto costa una decisione al mese, se impegna denaro. */
 function monthlyCost(decision) {
   const a = decision.action
@@ -143,9 +149,15 @@ export function executeDecision(ctx, decision, { asOf, ownerApproved = false }) 
     updateDecision(ctx, decision.id, { status: 'bloccata', execution: { on: asOf, reason: `mandato ${m.status}` } })
     return { status: 'bloccata' }
   }
-  const c = ownerApproved ? { covered: true, reason: 'approvata dal proprietario' } : covers(m.mandate, decision)
+  let c = ownerApproved ? { covered: true, reason: 'approvata dal proprietario' } : covers(m.mandate, decision)
+  // Il budget mensile vale per la somma delle spese del mese, non per la singola decisione.
+  if (c.covered && !ownerApproved && decision.type !== 'rimborso') {
+    const spent = monthSpentEur(ctx, asOf)
+    const cost = monthlyCost(decision)
+    if (cost > 0 && spent + cost > m.mandate.budget.monthlyEur + 1e-9) c = { covered: false, reason: `budget del mese superato: ${Math.round(spent)} già impegnati + ${Math.round(cost)} oltre ${m.mandate.budget.monthlyEur}` }
+  }
   if (!c.covered) {
-    const item = addOwnerItem(ctx, { kind: 'decisione', key: `decisione:${decision.id}`, decision: { type: decision.type, action: decision.action }, decisionId: decision.id, context: `${decision.rationale}. Fuori mandato: ${c.reason}`, createdOn: asOf })
+    const item = addOwnerItem(ctx, { kind: 'decisione', key: `decisione:${decision.id}`, decision: { type: decision.type, action: decision.action }, decisionId: decision.id, context: `${decision.rationale}. Fuori mandato: ${c.reason}`, createdOn: asOf, monthOverBudget: /budget del mese/.test(c.reason) })
     updateDecision(ctx, decision.id, { status: 'in-attesa-proprietario', execution: { on: asOf, ownerItem: item.id } })
     return { status: 'in-attesa-proprietario', ownerItem: item.id }
   }
@@ -162,6 +174,7 @@ export function executeDecision(ctx, decision, { asOf, ownerApproved = false }) 
       payee: decision.type === 'rimborso' ? `clienti degli ordini indicati (rimborso sullo stesso metodo di pagamento)` : decision.type === 'budget-canale' ? `piattaforma ${decision.action.channel}` : decision.action.payee ?? 'fornitore indicato nel compito',
       deadline: plusDays(asOf, decision.type === 'rimborso' ? 3 : 7),
       category: decision.type === 'budget-canale' ? 'pubblicita' : decision.type,
+      currency: m.mandate.currency ?? 'EUR',
       createdOn: asOf,
     })
     out.ownerItem = item.id

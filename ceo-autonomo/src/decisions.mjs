@@ -15,6 +15,9 @@ const FILE = 'decisioni.json'
 const NOISE = 0.03
 const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v))
 
+/** Metriche con cui una decisione si può verificare: quelle misurate, più quelle dei mondi del collaudo. */
+export const VERIFIABLE_METRICS = new Set(['revenue', 'refunds', 'netRevenue', 'orders', 'customers', 'newCustomers', 'avgOrderValue', 'refundRate', 'costs', 'adSpend', 'fees', 'cash', 'leads', 'tickets', 'ownerPayments', 'fontiCollegate', 'affermazioniVerificate', 'refundsPending', 'backlog', 'quality', 'reputation', 'satisfaction', 'churned'])
+
 export function listDecisions(ctx) {
   return ctx.read(FILE, { decisions: [] }).decisions
 }
@@ -33,6 +36,8 @@ export function recordDecision(ctx, input) {
   if (!e || !e.metric || !['up', 'down'].includes(e.direction)) throw new Refusal('decisione senza risultato atteso (metrica e direzione)')
   if (!isDate(e.checkOn)) throw new Refusal('decisione senza data di verifica (expected.checkOn AAAA-MM-GG)')
   if (!isDate(input.createdOn)) throw new Refusal('decisione senza data (createdOn)')
+  if (!VERIFIABLE_METRICS.has(e.metric)) throw new Refusal(`metrica attesa sconosciuta: ${e.metric} (possibili: ${[...VERIFIABLE_METRICS].join(', ')})`)
+  if (e.checkOn <= input.createdOn) throw new Refusal(`la data di verifica (${e.checkOn}) deve venire dopo quella della decisione (${input.createdOn})`)
   const decisions = listDecisions(ctx)
   if (input.key) {
     const existing = decisions.find(d => d.key === input.key)

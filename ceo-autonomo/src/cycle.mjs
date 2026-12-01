@@ -19,7 +19,7 @@ import { ownerFingerprint } from './owner-key.mjs'
 import { buildReport } from './report.mjs'
 import { readReviewState, reviewPublished, reviewStrategy } from './review.mjs'
 import { syncSources } from './sources.mjs'
-import { addTask } from './tasks.mjs'
+import { addTask, closeTask, listTasks } from './tasks.mjs'
 import { calibrateTwin, duePredictions, predict, scorePrediction, twinParams, twinStatus } from './twin.mjs'
 import { localDate, ND, Refusal } from './util.mjs'
 import { viewFromMetrics } from './view.mjs'
@@ -84,6 +84,8 @@ const PHASE_RUN = {
   },
   decidi(ctx, asOf, out, cycleIndex) {
     const m = loadMandate(ctx)
+    // Il compito del colloquio si chiude da solo quando il mandato è approvato.
+    if (m.status === 'approvato' && listTasks(ctx).some(t => t.id === 'colloquio-mandato' && t.status === 'aperto')) closeTask(ctx, 'colloquio-mandato', { result: 'mandato approvato', asOf })
     if (m.status !== 'approvato') {
       const task = addTask(ctx, { id: 'colloquio-mandato', type: 'mandato', text: `Mandato ${m.status}: colloquio con il proprietario e approvazione (C4) prima di qualsiasi decisione`, fn: 'direzione', createdOn: asOf })
       out.decided = []
@@ -145,6 +147,9 @@ export function runCycle(ctx, { asOf, stopAfter = null }) {
     resumed = true
   } else if (s.completed.includes(asOf)) {
     return { asOf, resumed: false, alreadyDone: true, started: null, done: PHASES }
+  } else if (s.completed.length && asOf < s.completed.at(-1)) {
+    // Il tempo va avanti: un ciclo con una data precedente all'ultimo riscriverebbe la storia.
+    throw new Refusal(`data ${asOf} precedente all'ultimo ciclo completato (${s.completed.at(-1)})`)
   } else {
     s.cycle = { asOf, next: PHASES[0], done: [], startedAt: new Date().toISOString() }
   }
@@ -156,7 +161,8 @@ export function runCycle(ctx, { asOf, stopAfter = null }) {
     PHASE_RUN[phase](ctx, cycleAsOf, out, s.completed.length)
     s.cycle.done.push(phase)
     s.cycle.next = PHASES[i + 1] ?? null
-    if (!s.cycle.next) s.completed.push(cycleAsOf)
+    // Un ciclo senza mandato approvato non ha deciso niente: la stessa data si potrà rifare dopo l'approvazione.
+    if (!s.cycle.next && !out.warning) s.completed.push(cycleAsOf)
     ctx.write(STATE, s)
     if (phase === stopAfter && s.cycle.next) return { asOf: cycleAsOf, interrupted: true, resumed, started, done: [...s.cycle.done], next: s.cycle.next, out }
   }
@@ -182,7 +188,10 @@ export function resumeSummary(root) {
     const today = localDate()
     const due = dueDecisions(ctx, today).length
     const where = st.next ? `ciclo del ${st.asOf} interrotto: riprende da "${st.next}" (fatte: ${st.done.join(', ') || 'nessuna'})` : `ultimo ciclo completo: ${st.completed.at(-1) ?? 'nessuno'}`
-    lines.push(`- ${id} (${ctx.kind}): mandato ${m.status}; ${where}; decisioni da verificare ${due}; voci per il proprietario aperte ${waiting}.`)
+    const open = listTasks(ctx).filter(t => t.status === 'aperto').length
+    // Un'azienda di prova vive su dati storici: il ciclo va lanciato con la data dei dati, non con oggi.
+    const hint = ctx.kind === 'prova' ? ` Dati storici: usare --data (dopo ${st.completed.at(-1) ?? 'la prima data dei dati'}).` : ''
+    lines.push(`- ${id} (${ctx.kind}): mandato ${m.status}; ${where}; decisioni da verificare ${due}; compiti aperti ${open}; voci per il proprietario aperte ${waiting}.${hint}`)
   }
   lines.push(`Prossimo passo: per ogni azienda (${ids.join(', ')}) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti aperti con node bin/ceo.mjs compiti <id>.`)
   return lines.join('\n')

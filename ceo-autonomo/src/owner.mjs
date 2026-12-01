@@ -46,7 +46,7 @@ export function addOwnerItem(ctx, input) {
     const m = loadMandate(ctx)
     if (m.status === 'approvato') {
       const c = covers(m.mandate, input.decision)
-      if (c.covered) throw new Refusal(`decisione coperta dal mandato (${c.reason}): il CEO la prende senza chiedere`, 'coperto')
+      if (c.covered && !input.monthOverBudget) throw new Refusal(`decisione coperta dal mandato (${c.reason}): il CEO la prende senza chiedere`, 'coperto')
       context = context ?? `fuori mandato: ${c.reason}`
     }
   }
@@ -139,15 +139,19 @@ function expand(root, stored) {
   }
 }
 
-const euro = cents => `${(cents / 100).toFixed(2)} €`
+const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${currency ?? 'EUR'}`
 
 export function batchMarkdown(batch) {
   const lines = [`# Per il proprietario — ${batch.day}`, '', batch.ownerKey ? `Chiave di firma registrata: impronta **${batch.ownerKey}**. Se non è quella che hai annotato, non firmare niente e fermati.` : 'Nessuna chiave di firma registrata: creala tu, dal tuo terminale, con `node bin/ceo.mjs owner chiave`.', '']
   for (const s of batch.sections) {
     lines.push(`## ${s.name ?? s.company}`, '')
     for (const i of s.items) {
-      if (i.kind === 'pagamento') lines.push(`- **Pagamento ${euro(i.amountCents)}** a ${i.payee}, entro ${i.deadline}: ${i.what}. Perché: ${i.why}. Ritorno atteso: ${i.expectedReturn}. (\`${i.id}\`)`)
-      else if (i.kind === 'decisione') lines.push(`- **Decisione fuori mandato:** ${i.decision.type} ${JSON.stringify(i.decision.action)}. ${i.context}. Rispondi approva/respingi. (\`${i.id}\`)`)
+      if (i.status === 'risolta') {
+        lines.push(`- Già risolta (${i.answer?.answer} il ${i.answer?.on}): ${i.kind} ${i.what ?? i.decision?.type ?? ''} — non serve fare altro. (\`${i.id}\`)`)
+        continue
+      }
+      if (i.kind === 'pagamento') lines.push(`- **Pagamento ${money(i.amountCents, i.currency)}** a ${i.payee}, entro ${i.deadline}: ${i.what}. Perché: ${i.why}. Ritorno atteso: ${i.expectedReturn}. (\`${i.id}\`)`)
+      else if (i.kind === 'decisione') lines.push(`- **Decisione fuori mandato:** ${i.decision.type} ${JSON.stringify(i.decision.action)}. ${i.context}. Rispondi approvata oppure respinta. (\`${i.id}\`)`)
       else lines.push(`- **${i.kind}:** ${i.text ?? ''} ${i.context}. (\`${i.id}\`)`)
     }
     for (const r of s.reminders ?? []) lines.push(`- Ancora in attesa dal ${r.since}: ${r.kind} ${r.what ?? ''} (\`${r.id}\`)`)
@@ -186,6 +190,7 @@ export function recordOwnerAnswer(ctx, itemId, { answer, ref = null, asOf = toda
       type: 'costo',
       category: item.category ?? 'pagamento-proprietario',
       amountCents: item.amountCents,
+      currency: item.currency ?? 'EUR',
       source: { connector: 'conferma-proprietario', sourceId: 'proprietario', ref: `${item.id}${ref ? `:${ref}` : ''}`, fetchedAt: asOf },
     })
   }
