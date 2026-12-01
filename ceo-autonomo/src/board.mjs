@@ -298,6 +298,23 @@ export function tally(votes, weights = {}, { quorum = 3 } = {}) {
   return { outcome: 'respinta', reason: valid.filter(v => v.vote !== 'approva').map(v => `${v.member}: ${v.reason}`).join(' | ') }
 }
 
+/**
+ * Il disaccordo agli atti: ogni veto e ogni voto in minoranza. Su un verdetto
+ * rimandato la minoranza si conta fra "approva" e il resto, così il veto che
+ * ha fermato una maggioranza favorevole resta nel disaccordo.
+ */
+export function dissentOf(votes, outcome) {
+  const valid = votes.filter(v => v.vote)
+  const isYes = v => v.vote === 'approva'
+  const yes = valid.filter(isYes).length
+  const no = valid.length - yes
+  let minority
+  if (outcome === 'approvata') minority = v => !isYes(v)
+  else if (outcome === 'respinta') minority = isYes
+  else minority = yes < no ? isYes : yes > no ? v => !isYes(v) : () => false
+  return valid.filter(v => v.vote === 'veto' || minority(v)).map(v => ({ member: v.member, vote: v.vote, category: v.category ?? null, reason: v.reason }))
+}
+
 async function vote(ctx, member, packet, { asOf, decisionId = null, runner, review = false }) {
   const packetHash = sha256(canonical(packet)).slice(0, 16)
   let answer = await runner(member, packet, { review })
@@ -327,7 +344,7 @@ export async function convene(ctx, decision, { asOf, view, mandate, mode = 'comp
   const weights = Object.fromEntries(Object.entries(calibration(ctx, decisions)).map(([k, s]) => [k, s.weight]))
   const votes = await Promise.all(members.map(m => vote(ctx, m, buildPacket(ctx, decision, m, { view, mandate, asOf }), { asOf, decisionId: decision.id, runner })))
   const result = tally(votes, weights, { quorum: members.length })
-  const dissent = votes.filter(v => v.vote && (result.outcome === 'approvata' ? v.vote !== 'approva' : v.vote === 'approva')).map(v => ({ member: v.member, vote: v.vote, reason: v.reason }))
+  const dissent = dissentOf(votes, result.outcome)
   const verdict = { kind: 'verdetto', asOf, decisionId: decision.id, fingerprint: decisionFingerprint(decision), type: decision.type, mode, outcome: result.outcome, reason: result.reason, votes: votes.map(v => ({ member: v.member, vote: v.vote, category: v.category, closedAt: v.closedAt })), dissent, talliedAt: new Date().toISOString() }
   ctx.append(FILE, verdict)
   return verdict
