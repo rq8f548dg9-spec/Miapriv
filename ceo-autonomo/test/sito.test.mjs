@@ -266,3 +266,12 @@ test('sito: ripetere la scansione non duplica compiti né revisioni; una frase a
   assert.match(again.find(task => task.status === 'aperto').text, /ancora/i)
   assert.equal(siteReviews(ctx).length, 4)
 })
+
+test('proxy HTTPS dell\'ambiente: usato per https, saltato per NO_PROXY e per http', async () => {
+  const { proxyFor } = await import('../src/site.mjs')
+  const env = { HTTPS_PROXY: 'http://127.0.0.1:3128', NO_PROXY: 'localhost,.interno.example,127.0.0.1' }
+  assert.equal(proxyFor(new URL('https://www.example.com/'), env)?.port, '3128')
+  assert.equal(proxyFor(new URL('https://pagina.interno.example/'), env), null)
+  assert.equal(proxyFor(new URL('http://www.example.com/'), env), null)
+  assert.equal(proxyFor(new URL('https://www.example.com/'), {}), null)
+})

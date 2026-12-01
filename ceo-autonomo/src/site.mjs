@@ -27,6 +27,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import { BlockList, isIP } from 'node:net'
+import tls from 'node:tls'
 import { dirname } from 'node:path'
 
 import { listClaims, matchClaims, normalizeText } from './claims.mjs'
@@ -134,7 +135,50 @@ function guardedLookup(dnsLookup) {
 }
 
 /** Una sola richiesta GET, senza seguire redirect, con tempo e dimensione limitati. */
-function requestOnce(url, { timeoutMs, maxBytes, lookup }) {
+/**
+ * Il proxy HTTPS dell'ambiente (HTTPS_PROXY, NO_PROXY), se c'è: reti aziendali
+ * e ambienti cloud escono solo da lì. Con il proxy il nome lo risolve il
+ * proxy, quindi il controllo locale degli indirizzi privati non si può fare:
+ * vale quello del proxy, e gli indirizzi IP scritti nell'URL restano
+ * controllati da parseSiteUrl.
+ */
+export function proxyFor(url, env = process.env) {
+  const raw = env.HTTPS_PROXY ?? env.https_proxy
+  if (!raw || url.protocol !== 'https:') return null
+  const host = url.hostname.toLowerCase()
+  const skip = String(env.NO_PROXY ?? env.no_proxy ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+  if (skip.some(n => n === '*' || host === n.replace(/^\*?\./, '') || (n.startsWith('.') || n.startsWith('*.') ? host.endsWith(n.replace(/^\*/, '')) : false))) return null
+  try {
+    return new URL(raw)
+  } catch {
+    return null
+  }
+}
+
+/** Tunnel CONNECT verso l'host, poi TLS verso l'host stesso: il proxy vede solo il nome, non la pagina. */
+function tunnel(proxy, url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: proxy.hostname, port: proxy.port || 80, method: 'CONNECT', path: `${url.hostname}:${url.port || 443}`, headers: { host: `${url.hostname}:${url.port || 443}` }, timeout: timeoutMs })
+    req.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy()
+        return reject(new Refusal(`il proxy ha rifiutato ${url.hostname} (${res.statusCode})`, 'sito'))
+      }
+      resolve(tls.connect({ socket, servername: url.hostname }))
+    })
+    req.on('timeout', () => req.destroy(new Refusal(`tempo scaduto verso il proxy per ${url.href}`, 'sito')))
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+async function requestOnce(url, opts) {
+  const proxy = proxyFor(url)
+  const socket = proxy ? await tunnel(proxy, url, opts.timeoutMs) : null
+  return requestDirect(url, { ...opts, socket })
+}
+
+function requestDirect(url, { timeoutMs, maxBytes, lookup, socket = null }) {
   return new Promise((resolve, reject) => {
     const mod = url.protocol === 'https:' ? https : http
     let req
@@ -144,7 +188,7 @@ function requestOnce(url, { timeoutMs, maxBytes, lookup }) {
       req?.destroy()
     }
     const timer = setTimeout(() => fail(new Refusal(`tempo scaduto (${timeoutMs} ms) per ${url.href}`, 'sito')), timeoutMs)
-    req = mod.request(url, { method: 'GET', lookup, headers: { 'user-agent': 'ceo-autonomo (verifica delle affermazioni pubbliche)', accept: 'text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5' } }, res => {
+    req = mod.request(url, { method: 'GET', ...(socket ? { createConnection: () => socket, agent: false } : { lookup }), headers: { 'user-agent': 'ceo-autonomo (verifica delle affermazioni pubbliche)', accept: 'text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5' } }, res => {
       if (REDIRECTS.has(res.statusCode)) {
         res.resume()
         clearTimeout(timer)

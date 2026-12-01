@@ -5,7 +5,7 @@
 - Dati per mondo: [prova-C.json](prova-C.json).
 - Script: `node finale/prova-c.mjs [--correzione <copia di src>]`.
 - Oracolo: `src/sim/oracle.mjs`.
-- Correzione proposta e **non applicata**: [prova-C-correzione.diff](prova-C-correzione.diff).
+- Correzione **applicata** a `src/core.mjs` nel commit `39e67c7`: [prova-C-correzione.diff](prova-C-correzione.diff).
 
 ## Criterio originale
 
@@ -97,8 +97,14 @@ Effetti sugli altri mondi:
 
 **Correzione scartata.** Una prima versione non scendeva mai sotto un livello di assistenza durante il taglio di cassa. Salvava gli stessi 4 mondi, ma ha fatto fallire il controllo congelato `cassa-in-esaurimento` del C12: 6 crisi superate su 10. Il controllo chiede che la spesa pianificata si dimezzi entro 7 giorni.
 
-## Stato della prova C
+## Stato della prova C: CHIUSA
 
 - **Classificazione e prova.** Tutti i 12 mondi le hanno.
-- **I 7 fallimenti evitabili.** Per 4 c'è una correzione verificata in una copia di prova. Diventa definitiva solo quando il diff viene applicato a `src/core.mjs` e `node bin/ceo.mjs collaudo` resta IDONEO. Per 3 la causa è dichiarata.
+- **Correzione applicata il 2026-12-01 (commit `39e67c7`).** Riverifica sul repository, non sulla copia:
+  - i 60 mondi dello stesso seed rieseguiti con `runCeoWorld`: fallimenti da 12 a 8, nessun fallimento nuovo, 0 deragliamenti;
+  - salvati saas-11 (53.036,00 €), saas-12 (4.898,21 €), saas-13 (101.314,75 €) e saas-15 (5.021,96 €);
+  - un solo mondo peggiora: ecommerce-11, da 4.260,70 € a 1.958,29 €, e resta vivo.
+  - `npm test` passa 68 su 68. `npm run accettazione` passa 29 su 29, compreso il collaudo C12 completo su un sigillo nuovo con verdetto IDONEO.
+- **saas-5, saas-6, saas-8 (evitabili, non corretti): causa dichiarata.** Si sopravvive solo mettendo tutto il budget su un canale per effetti di marchio che il motore non osserva, e scendendo sotto la riserva di cassa del mandato. Una regola costruita su questi mondi sarebbe costruita sul simulatore.
 - **I 5 mondi e-commerce.** Non sono evitabili entro la griglia, e il limite è dichiarato sopra.
+- **Criterio di C12 per il futuro.** Il controllo `fallimento-evitabile` del collaudo C12 è congelato nell'handoff e guarda solo la regola `nulla`. Questa prova mostra che è troppo indulgente: un fallimento può essere evitabile anche quando `nulla` fallisce. Il criterio congelato non si cambia. Questa prova (`finale/prova-c.mjs`) va però rieseguita dopo ogni collaudo C12 con fallimenti.
