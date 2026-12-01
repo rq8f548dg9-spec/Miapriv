@@ -1,2 +1,4 @@
 scarico-pin-insta/supabase/
 supabase/.temp/
+# Worktree temporanei degli agenti di Claude Code
+.claude/worktrees/
