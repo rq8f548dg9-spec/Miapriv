@@ -471,3 +471,17 @@ test('controfattuale della prova decisiva: due prosecuzioni di 30 giorni dall\'i
   assert.equal(pilotState(dir).stage, 'sessione')
   assert.equal(getDecision(ctx, d.id).status, 'eseguita')
 })
+
+test('CdA-B8: nell\'azione passano solo identificativi corti, mai indirizzi, IBAN o nomi di beneficiari', async () => {
+  const { buildPacket, MEMBERS } = await import('../src/board.mjs')
+  const iban = ['IT60', 'X0542811101000000', '123456'].join('')
+  const decision = { id: 'd-x', type: 'prodotto', action: { channel: 'search', payee: 'Studio Fiorini Consulenze', iban, to: 'export@clientidati.invalid', list: ['social', iban], amountEur: 2450 }, expected: { metric: 'revenue', direction: 'up', checkOn: '2030-01-01' } }
+  const view = { cash: 1000, competitors: [] }
+  const mandate = { budget: { monthlyEur: 100, cashReserveEur: 10 } }
+  for (const m of MEMBERS) {
+    const p = JSON.stringify(buildPacket({ id: 'z' }, decision, m, { view, mandate, asOf: '2027-01-01' }))
+    assert.equal(/Fiorini|IT60|clientidati/.test(p), false, p)
+    assert.match(p, /"channel":"search"/)
+    assert.match(p, /"amountEur":2450/)
+  }
+})

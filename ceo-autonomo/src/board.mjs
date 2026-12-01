@@ -137,8 +137,9 @@ function cleanAction(action) {
   const out = {}
   for (const [k, v] of Object.entries(action ?? {})) {
     if (typeof v === 'number' || typeof v === 'boolean' || v === null) out[k] = v
-    else if (typeof v === 'string') out[k] = v.length <= 40 && !/\s{1}\S+\s+\S+\s+\S+/.test(v) ? v : '[testo omesso]'
-    else if (Array.isArray(v)) out[k] = v.slice(0, 20).map(x => (typeof x === 'object' && x ? cleanAction(x) : typeof x === 'string' && x.length > 40 ? '[testo omesso]' : x))
+    // Solo identificativi corti (canale, tipo): niente frasi, indirizzi, IBAN o lunghe cifre, che porterebbero dentro un testo esterno.
+    else if (typeof v === 'string') out[k] = /^[\p{L}\p{N}_.:-]{1,30}$/u.test(v) && !/@|\d{6,}|^[A-Z]{2}\d{2}[A-Z0-9]{10,}$/i.test(v) ? v : '[testo omesso]'
+    else if (Array.isArray(v)) out[k] = v.slice(0, 20).map(x => (typeof x === 'object' && x ? cleanAction(x) : typeof x === 'string' ? cleanAction({ x }).x : x))
     else if (typeof v === 'object') out[k] = cleanAction(v)
   }
   return out
