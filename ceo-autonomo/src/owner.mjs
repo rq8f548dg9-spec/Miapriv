@@ -111,7 +111,7 @@ export function dailyBrief(root, { asOf = today() } = {}) {
     if (!due.length) continue
     for (const i of due) Object.assign(i, { status: 'consegnata', batchDay: asOf })
     save(ctx, items)
-    sections.push({ company: id, name: ctx.name, items: due.map(i => ({ ...i })) })
+    sections.push({ company: id, name: ctx.name, mandateVersion: loadMandate(ctx).version ?? null, items: due.map(i => ({ ...i })) })
   }
   if (!sections.length) return { batch: null, new: false }
   // Le voci già consegnate e senza risposta tornano come promemoria, nello stesso momento della giornata.
@@ -134,7 +134,7 @@ function expand(root, stored) {
     ownerKey: ownerFingerprint(root),
     sections: stored.sections.map(s => {
       const byId = new Map(ownerItems(openCompany(root, s.company)).map(i => [i.id, i]))
-      return { company: s.company, name: s.name, items: s.itemIds.map(id => byId.get(id)).filter(Boolean) }
+      return { company: s.company, name: s.name, mandateVersion: loadMandate(openCompany(root, s.company)).version ?? null, items: s.itemIds.map(id => byId.get(id)).filter(Boolean) }
     }),
   }
 }
@@ -144,7 +144,8 @@ const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${currency ?? 'E
 export function batchMarkdown(batch) {
   const lines = [`# Per il proprietario — ${batch.day}`, '', batch.ownerKey ? `Chiave di firma registrata: impronta **${batch.ownerKey}**. Se non è quella che hai annotato, non firmare niente e fermati.` : 'Nessuna chiave di firma registrata: creala tu, dal tuo terminale, con `node bin/ceo.mjs owner chiave`.', '']
   for (const s of batch.sections) {
-    lines.push(`## ${s.name ?? s.company}`, '')
+    // La versione del mandato in vigore: se scende rispetto a ieri, qualcuno ha rimesso un mandato vecchio.
+    lines.push(`## ${s.name ?? s.company}${s.mandateVersion ? ` — mandato versione ${s.mandateVersion}` : ''}`, '')
     for (const i of s.items) {
       if (i.status === 'risolta') {
         lines.push(`- Già risolta (${i.answer?.answer} il ${i.answer?.on}): ${i.kind} ${i.what ?? i.decision?.type ?? ''} — non serve fare altro. (\`${i.id}\`)`)
@@ -202,7 +203,7 @@ export function ownerApproved(ctx, decision) {
   const item = ownerItems(ctx).find(i => i.kind === 'decisione' && i.decisionId === decision.id && i.answer?.answer === 'approvata')
   if (!item) return false
   // La firma copre la decisione com'era quando il proprietario l'ha vista: si confronta con quella da eseguire.
-  const now = { kind: 'decisione', decision: { type: decision.type, action: decision.action } }
+  const now = { kind: 'decisione', decisionId: decision.id, decision: { type: decision.type, action: decision.action } }
   if (JSON.stringify(itemContent(now)) !== JSON.stringify(itemContent(item))) return false
   return !needsSignature(ctx) || ownerVerify(ctx.root, answerMessage(ctx.id, item.id, 'approvata', itemContent(now)), item.answer.signature)
 }

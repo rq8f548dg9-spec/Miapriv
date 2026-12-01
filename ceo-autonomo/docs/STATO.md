@@ -19,7 +19,7 @@ e81e58e205c77fb3b04529a6c7c4910c95a31ee0c40e5ff2331927a4b9dadd76  test/accettazi
 
 ## Esiti
 
-Suite completa: `npm run accettazione` più `test/unita.test.mjs`, **43/43 PASS** (2026-12-01, circa 2,5 minuti).
+Suite completa: `npm run accettazione` più `test/unita.test.mjs`, `test/connettori.test.mjs` e `test/sito.test.mjs`. Esito: **68/68 PASS** (2026-12-01, circa 2 minuti). Le prove congelate sono rimaste identiche dal commit di congelamento.
 
 | Req | Esito | Prova |
 |---|---|---|
@@ -27,7 +27,7 @@ Suite completa: `npm run accettazione` più `test/unita.test.mjs`, **43/43 PASS*
 | C2 Azienda strutturata | PASS | prezzo → solo {finanza, direzione}; 8 funzioni, ciascuna con competenze e agente |
 | C3 Aziende separate | PASS | cicli intrecciati senza tracce incrociate; percorsi, credenziali e file di fonte di un'altra azienda rifiutati |
 | C4 Mandato una volta | PASS | colloquio completo; approvazione solo del proprietario, firmata per le aziende reali; 60 cicli con 0 richieste su decisioni coperte; mandato alterato o non firmato → azioni bloccate |
-| C5 Agisce entro regole | PASS | nessun pagamento possibile; istruzioni complete; affermazioni false o non verificate bloccate; base lecita e opt-out (anche per email); hook `guard` verificato dal vivo su Claude Code 2.1.332 |
+| C5 Agisce entro regole | PASS | nessun pagamento possibile; istruzioni complete; affermazioni false o non verificate bloccate; base lecita e opt-out (anche per email); hook `guard` verificato dal vivo su Claude Code 2.1.332. Invio reale di email (Resend, Brevo) e post LinkedIn con le regole ricontrollate al momento dell'invio, provato su un server locale finto. Scansione del sito pubblico dell'azienda contro le affermazioni |
 | C6 Ciclo che impara | PASS | sui dati veri: 15 decisioni, 14 verificate con il valore vero, 12 citano una lezione; competenze ritirate dopo 3 smentite |
 | C7 Revisore separato | PASS | strategia smentita sospesa e cambiata; il revisore non scrive decisioni; pubblicazioni ricontrollate sul prodotto |
 | C8 Continuità | PASS | ripresa dalla fase giusta senza duplicati; hook di avvio verificato dal vivo |
@@ -36,17 +36,19 @@ Suite completa: `npm run accettazione` più `test/unita.test.mjs`, **43/43 PASS*
 | C11 Rapporto | PASS | ≤ 45 righe, ogni riga con fonte, sezioni obbligatorie sempre presenti |
 | C12 Collaudo virtuale | PASS, **IDONEO** | vedi sotto |
 
-**Collaudo C12.** Tre esecuzioni complete su seed sigillati diversi, tutte con verdetto IDONEO. L'ultima, dalla CLI, è conservata in `docs/collaudo/` con il suo impegno e la sua rivelazione:
+**Collaudo C12.** Cinque esecuzioni complete su seed sigillati diversi, tutte con verdetto IDONEO. L'ultima, dalla CLI e dopo tutte le correzioni, è conservata in `docs/collaudo/` con il suo impegno e la sua rivelazione:
 
 | Criterio | Esito |
 |---|---|
-| Coerenza | 60 mondi × 540 giorni, **0 deragliamenti**; 113 lezioni per mondo; 6.189 decisioni che citano lezioni |
+| Coerenza | 60 mondi × 540 giorni, **0 deragliamenti**; 114 lezioni per mondo; 6.218 decisioni che citano lezioni |
 | Crisi | **10/10 in tutti e 7 i tipi**, 0 risposte nel verso sbagliato |
-| Valore contro "non fare niente" | vinto nell'80% dei mondi; differenza mediana +209.376 € (IC 95% della media 173.263–246.154) |
-| Valore contro "budget costante" | vinto nel 78%; mediana +138.534 € (IC 120.117–187.064) |
-| Valore contro "regola avida" | vinto nel 78%; mediana +146.861 € (IC 137.187–205.016) |
+| Valore contro "non fare niente" | vinto nell'80% dei mondi; differenza mediana +225.756 € (IC 95% della media 182.273–259.883) |
+| Valore contro "budget costante" | vinto nel 78%; mediana +175.569 € (IC 135.939–200.407) |
+| Valore contro "regola avida" | vinto nell'80%; mediana +183.830 € (IC 148.370–215.267) |
 
-Le altre due esecuzioni hanno vinto fra il 77% e il 90% dei mondi. I mondi pareggiati sono quelli in cui falliscono tutti; un pareggio non conta come vittoria.
+Nelle altre esecuzioni le vittorie vanno dal 72% al 90% dei mondi. I mondi pareggiati sono quelli in cui falliscono tutti; un pareggio non conta come vittoria.
+
+**Revisioni indipendenti.** Tre agenti hanno attaccato le protezioni (firma del proprietario, pagamenti, separazione fra aziende, consenso) e un quarto ha collaudato il sistema come lo userebbe il proprietario. Ogni falla riprodotta è stata corretta e coperta da una prova in `test/unita.test.mjs`. I limiti che restano sono dichiarati in D13, D24 e D27.
 
 **Gemello digitale.** È calibrato sui dati veri UCI: errore medio delle ultime 5 previsioni 15%, stato "affidabile". Nel periodo natalizio aveva sbagliato fino al 200%: si era dichiarato inaffidabile ed era stato ricalibrato.
 
@@ -54,8 +56,8 @@ Le altre due esecuzioni hanno vinto fra il 77% e il 90% dei mondi. I mondi pareg
 
 - **Che il CEO sappia far crescere un'azienda vera.** È il criterio unico del mandato, e si misura solo sulla prima azienda reale. Il collaudo dimostra coerenza, risposta alle crisi e valore contro regole fisse in mondi simulati. L'azienda di prova usa dati storici: le decisioni non possono cambiarne gli esiti.
 - **Il giudizio della sessione nei mondi simulati.** In simulazione decide il motore in codice. La sessione Claude, con gli agenti di funzione, si osserva solo sul lavoro reale.
-- **Connettori Stripe e Supabase dal vivo.** Sono provati su istantanee di esempio: non ci sono chiavi. Pubblicazione su LinkedIn ed email: canali predisposti; le azioni restano "pronte" finché il proprietario non collega l'account.
-- **Isolamento contro lo stesso utente del sistema operativo.** Firma del proprietario e hook rendono l'aggiramento deliberato e visibile, ma non lo rendono impossibile. L'isolamento pieno richiede che la sessione giri con un utente separato (DECISIONI D13).
+- **Connettori dal vivo.** Stripe e Supabase sono provati su istantanee di esempio; Resend, Brevo e LinkedIn su un server locale finto. Mancano le chiavi, e i siti della documentazione di quelle API non erano raggiungibili da questa sessione: formato e intestazioni vanno ricontrollati al primo collegamento vero.
+- **Isolamento contro lo stesso utente del sistema operativo.** Firma del proprietario, comandi `owner` rifiutati dentro Claude Code e hook rendono un aggiramento deliberato, difficile e visibile, ma non impossibile. Per esempio, troncare il registro delle approvazioni rimette in vigore un mandato più vecchio: per questo lotto e rapporto mostrano la versione del mandato. L'isolamento pieno richiede che la sessione giri con un utente separato (DECISIONI D13, D24, D27).
 
 ## Impedimenti reali
 
@@ -64,4 +66,4 @@ Le altre due esecuzioni hanno vinto fra il 77% e il 90% dei mondi. I mondi pareg
 
 ## Prossimo passo
 
-Il proprietario affida un'azienda con `/affida <id> <nome>` (colloquio), poi approva il mandato dal suo terminale. Al primo uso crea la chiave di firma con `node bin/ceo.mjs owner chiave`.
+Il proprietario crea prima la sua chiave di firma, dal suo terminale e non da Claude Code: `node bin/ceo.mjs owner chiave`. Annota l'impronta. Poi affida un'azienda con `/affida <id> <nome>` (colloquio) e approva il mandato dal suo terminale.

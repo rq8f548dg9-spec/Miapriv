@@ -292,6 +292,8 @@ export const SKILLS = [
         why += '; due aumenti precedenti smentiti: si mantiene'
       }
       total = Math.min(total, room)
+      // Un aumento si paga con una ricarica di 30 giorni: deve stare nel budget rimasto del mese.
+      if (known(v.monthBudgetLeftEur) && total > current) total = Math.min(total, current + Math.max(0, v.monthBudgetLeftEur) / 30)
       // Si aumenta solo se la cassa proiettata a 60 giorni, con la spesa in più, resta sopra la riserva.
       if (total > current) {
         const projected = projectedMinCash(v, 60, total - current)
@@ -499,7 +501,7 @@ export const SKILLS = [
       if (v.competitors === ND || !known(v.quality) || v.projectsInProgress > 0 || !healthy(v, mandate) || cycle % 3 !== 1) return []
       const best = Math.max(...v.competitors.map(c => c.quality))
       if (v.quality >= best - 3) return []
-      const amount = round2(Math.min(3000, mandate.budget.perOperationEur, v.cash * 0.1, spendable(v, mandate)))
+      const amount = round2(Math.min(3000, mandate.budget.perOperationEur, v.cash * 0.1, spendable(v, mandate), known(v.monthBudgetLeftEur) ? v.monthBudgetLeftEur : Infinity))
       if (amount < 100) return []
       return [{ type: 'prodotto', action: { amountEur: amount, label: 'miglioramento prodotto' }, rationale: `qualità ${v.quality} sotto il miglior concorrente (~${best})`, expected: expect('quality', 'up', v.quality, asOf, 28), target: 'prodotto' }]
     },

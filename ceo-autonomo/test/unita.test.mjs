@@ -340,3 +340,33 @@ test('collaudo da proprietario: decisione ripetuta, dati fermi, fonte in errore,
   assert.equal(bad.status, 2)
   assert.doesNotMatch(bad.stderr, /at .*\.mjs/)
 })
+
+test('verifica indipendente: firma legata alla decisione, comandi owner dentro Claude Code, caratteri invisibili', async t => {
+  const { createCompany: create } = await import('../src/company.mjs')
+  const { createOwnerKey, ownerSign, mandateMessage, answerMessage, itemContent } = await import('../src/owner-key.mjs')
+  const { addOwnerItem, recordOwnerAnswer, ownerApproved } = await import('../src/owner.mjs')
+  const { checkText } = await import('../src/claims.mjs')
+  const { canonical, sha256 } = await import('../src/util.mjs')
+  const dir = temp(t)
+  const PASS = 'una frase lunga e segreta'
+  createOwnerKey(dir, PASS)
+  const c = create(dir, { id: 'firma', name: 'f', kind: 'reale' })
+  const m = draftMandate(c, { budget: { monthlyEur: 100, perOperationEur: 50, cashReserveEur: 0 }, pricing: { minEur: 1, maxEur: 2, maxChangePct: 1 }, channels: ['email'], tone: 'ok ok', limits: { maxDiscountPct: 0, refundAutoEur: 0 }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01' }] })
+  approveMandate(c, { by: 'proprietario', confirm: 'firma', signature: ownerSign(dir, PASS, mandateMessage('firma', 'reale', 1, sha256(canonical(m)))) })
+  const d1 = { id: 'd-1', type: 'prodotto', action: { amountEur: 400, payee: 'Fornitore X' } }
+  const item = addOwnerItem(c, { kind: 'decisione', decision: { type: d1.type, action: d1.action }, decisionId: d1.id, context: 'fuori mandato' })
+  recordOwnerAnswer(c, item.id, { answer: 'approvata', signature: ownerSign(dir, PASS, answerMessage('firma', item.id, 'approvata', itemContent(item))) })
+  assert.equal(ownerApproved(c, d1), true)
+  // La stessa firma spostata su un'altra decisione identica non vale.
+  const raw = JSON.parse(readFileSync(c.file('proprietario.json'), 'utf8'))
+  raw.items[0].decisionId = 'd-2'
+  writeFileSync(c.file('proprietario.json'), JSON.stringify(raw))
+  assert.equal(ownerApproved(c, { ...d1, id: 'd-2' }), false)
+  // Dentro Claude Code i comandi del proprietario si rifiutano, anche via pipe.
+  const r = run(['owner', 'chiave'], { data: dir, input: 'x\n', env: { CLAUDECODE: '1' } })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /terminale/)
+  // Riempitivi invisibili che sono "lettere" non fanno passare una frase vietata.
+  const mandate = { limits: { forbiddenClaims: ['intelligenza artificiale'] } }
+  for (const text of ['intelligenza artificiaㅤle', 'intelligenza artificiaᅟle', 'ıntelligenza artificiale']) assert.equal(checkText(c, text, mandate).ok, false, text)
+})

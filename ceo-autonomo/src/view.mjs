@@ -36,6 +36,7 @@ export const EMPTY_VIEW = {
   fixedPerDay: ND,
   discretionaryPerDay: ND,
   committedPerDay: ND,
+  monthBudgetLeftEur: ND,
   channels: ND,
   support: ND,
   contentLevel: ND,

@@ -10,7 +10,13 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
-import { resolve, sep } from 'node:path'
+import { sep } from 'node:path'
+import { realpathSync } from 'node:fs'
+
+/** In un'azienda reale una prova su file vale solo dentro il repository del prodotto indicato nel mandato. */
+function needsProductRepo(ctx) {
+  return !['prova', 'simulata'].includes(ctx.kind)
+}
 
 import { localDate, Refusal } from './util.mjs'
 
@@ -22,6 +28,9 @@ export const normalizeText = s => ` ${String(s)
   .normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '')
   .replace(/\p{Cf}/gu, '')
+  // Lettere "vuote" che non si vedono (riempitivi coreani, spazio braille) e la ı turca.
+  .replace(/[\u115F\u1160\u3164\uFFA0\u2800\u180E]/g, '')
+  .replace(/ı/g, 'i')
   .toLocaleLowerCase('it')
   .replace(/[\u0370-\u03ff\u0400-\u04ff\u0500-\u052f\u0261]/g, ch => CONFUSABLE[ch] ?? ch)
   .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -67,7 +76,20 @@ export function verifyClaims(ctx, { asOf = localDate(), productRoot = null } = {
   for (const c of data.claims) {
     if (c.evidence.kind === 'file') {
       // Se il mandato indica il repository del prodotto, la prova deve stare lì dentro.
-      const inProduct = !root || resolve(c.evidence.path).startsWith(resolve(root) + sep)
+      // Percorso reale: un collegamento simbolico dentro il prodotto verso un file qualsiasi non vale.
+      let real = null
+      try {
+        real = realpathSync(c.evidence.path)
+      } catch {
+        real = null
+      }
+      let rootReal = null
+      try {
+        rootReal = root ? realpathSync(root) : null
+      } catch {
+        rootReal = null
+      }
+      const inProduct = Boolean(real) && (!root ? !needsProductRepo(ctx) : Boolean(rootReal) && real.startsWith(rootReal + sep))
       const ok = inProduct && existsSync(c.evidence.path) && readFileSync(c.evidence.path, 'utf8').includes(c.evidence.contains)
       c.status = ok ? 'verificata' : 'falsa'
     }

@@ -80,7 +80,8 @@ export function act(ctx, action, { asOf }) {
     case 'aggiorna-prodotto':
     case 'cliente': {
       // Anche un messaggio a un cliente passa dal controllo delle affermazioni.
-      const check = checkText(ctx, action.text ?? '', mandate)
+      // Tutti i campi di testo, non solo "text": un messaggio non sfugge cambiando nome al campo.
+      const check = checkText(ctx, Object.values(action).filter(v => typeof v === 'string').join('\n'), mandate)
       if (!check.ok) return block(check.problems)
       const task = addTask(ctx, { type: action.type, text: action.text ?? action.type, fn: action.type === 'cliente' ? 'clienti' : 'prodotto', createdOn: asOf, payload: action })
       logAction(ctx, { asOf, type: action.type, status: 'pronta', reasons: [`compito ${task.id}`], detail: action })

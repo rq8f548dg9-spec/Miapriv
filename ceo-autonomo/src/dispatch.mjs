@@ -204,6 +204,11 @@ export async function sendOutbox(ctx, { asOf, env = process.env, now = () => new
       logAction(ctx, { asOf, type: 'invio', status: 'bloccata', reasons: [`mandato ${m.status}`], detail: { all: true } })
       throw new Refusal(`mandato ${m.status}: nessun invio finché il proprietario non lo approva`, 'mandato')
     }
+    // Un'azienda di prova o simulata non contatta persone vere: si invia solo verso server locali di prova.
+    if (['prova', 'simulata'].includes(ctx.kind)) {
+      const channels = ctx.read('canali.json', { channels: {} }).channels
+      if (Object.values(channels).some(c => !c.baseUrl)) throw new Refusal(`${ctx.id} è un'azienda di ${ctx.kind}: niente invii reali`, 'prova')
+    }
     // Le affermazioni si riverificano sul prodotto di oggi, non su com'era quando la voce è entrata in uscita.
     verifyClaims(ctx, { asOf })
     const summary = { inviate: [], bloccate: [], errori: [], nonCollegate: [] }

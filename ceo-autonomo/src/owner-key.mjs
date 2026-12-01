@@ -87,7 +87,7 @@ export const answerMessage = (id, itemId, answer, content) => `risposta:${id}:${
 
 /** Il contenuto di una voce del proprietario che la firma deve coprire. */
 export function itemContent(item) {
-  if (item.kind === 'decisione') return { type: item.decision?.type, action: item.decision?.action }
+  if (item.kind === 'decisione') return { decisionId: item.decisionId ?? null, type: item.decision?.type, action: item.decision?.action }
   if (item.kind === 'pagamento') return { what: item.what, amountCents: item.amountCents, payee: item.payee, currency: item.currency ?? null }
   return { kind: item.kind, text: item.text ?? null, context: item.context ?? null }
 }

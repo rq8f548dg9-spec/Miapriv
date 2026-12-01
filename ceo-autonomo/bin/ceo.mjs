@@ -135,6 +135,11 @@ function need(value, what) {
   return value
 }
 
+/** Un comando del proprietario lanciato dentro Claude Code (anche da uno script) non è il proprietario. */
+function refuseInsideClaude() {
+  if (process.env.CLAUDECODE || process.env.CLAUDE_CODE_ENTRYPOINT) throw new Refusal('comando del proprietario: va eseguito nel tuo terminale, non da una sessione Claude Code', 'proprietario')
+}
+
 const NO_TTY = 'comando del proprietario: serve un terminale interattivo, e non lo può eseguire la sessione Claude. Su Windows con Git Bash usare "winpty node bin/ceo.mjs ...", oppure PowerShell o il Prompt dei comandi'
 
 async function confirmFromOwner(question, expected, { signed = false } = {}) {
@@ -328,6 +333,7 @@ async function main() {
     case 'interruzioni':
       return out(interruptionsPerDay())
     case 'owner': {
+      refuseInsideClaude()
       const action = id
       const cid = sub
       if (action === 'approva-mandato') {
@@ -359,6 +365,8 @@ async function main() {
         return out(r)
       }
       if (action === 'chiave') {
+        // La chiave si crea solo da un terminale vero: è l'atto che fonda la fiducia.
+        if (!process.stdin.isTTY) throw new Refusal(NO_TTY, 'proprietario')
         if (ownerKeyExists()) return out(`Chiave del proprietario già presente, impronta ${ownerFingerprint()}. Se non l'hai creata tu, fermati: qualcun altro (anche la sessione) l'ha creata.`)
         const a = await askSecret('Scegli una frase segreta (almeno 10 caratteri): ')
         if (a !== (await askSecret('Ripetila: '))) throw new Refusal('le due frasi non coincidono')

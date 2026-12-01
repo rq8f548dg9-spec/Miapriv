@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import { createCompany } from '../company.mjs'
 import { alertsFor, proposeDecisions } from '../core.mjs'
 import { dueDecisions, listDecisions, recordDecision, updateDecision, verifyDecision } from '../decisions.mjs'
-import { executeDecision } from '../gateway.mjs'
+import { executeDecision, monthSpentEur } from '../gateway.mjs'
 import { approveMandate, covers, draftMandate } from '../mandate.mjs'
 import { readMemory, retiredSkills } from '../memory.mjs'
 import { addOwnerItem, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../owner.mjs'
@@ -84,7 +84,7 @@ export function runCeoWorld({ workdir, id, seed, model, world, days, scheduled =
     const minNow = Math.min(...obs.competitors.map(c => c.price))
     competitorMins.push({ day, min: minNow })
     const ref = Math.max(...competitorMins.filter(c => day - c.day <= 30).map(c => c.min))
-    const view = viewFromSim(obs, { competitorPriceDrop: minNow < ref * 0.85 })
+    const view = { ...viewFromSim(obs, { competitorPriceDrop: minNow < ref * 0.85 }), monthBudgetLeftEur: round2(mandate.budget.monthlyEur - monthSpentEur(ctx, asOf)) }
     const reviewState = readReviewState(ctx)
     const memory = readMemory(ctx)
     const suspended = new Set([...Object.keys(reviewState.suspended), ...retiredSkills(memory)])

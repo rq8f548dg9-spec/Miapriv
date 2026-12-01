@@ -10,7 +10,7 @@ import { claimCounts } from './claims.mjs'
 import { dataRoot, listCompanies, openCompany } from './company.mjs'
 import { alertsFor, proposeDecisions } from './core.mjs'
 import { dueDecisions, getDecision, listDecisions, recordDecision, updateDecision, verifyDecision } from './decisions.mjs'
-import { executeDecision } from './gateway.mjs'
+import { executeDecision, monthSpentEur } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
 import { learn, readMemory } from './memory.mjs'
 import { addDays, CORE_METRICS, metricsView } from './metrics.mjs'
@@ -21,7 +21,7 @@ import { readReviewState, reviewPublished, reviewStrategy } from './review.mjs'
 import { syncSources } from './sources.mjs'
 import { addTask, closeTask, listTasks } from './tasks.mjs'
 import { calibrateTwin, duePredictions, predict, scorePrediction, twinParams, twinStatus } from './twin.mjs'
-import { localDate, ND, Refusal } from './util.mjs'
+import { localDate, ND, Refusal, round2 } from './util.mjs'
 import { viewFromMetrics } from './view.mjs'
 
 export const PHASES = ['sincronizza', 'verifica', 'revisione', 'decidi', 'agisci', 'rapporto']
@@ -50,6 +50,7 @@ function buildView(ctx, asOf, mandate) {
     claimsUnverified: claims.unverified,
     claimsVerified: claims.verified,
     businessModel: mandate?.product?.model ?? ND,
+    monthBudgetLeftEur: mandate ? round2(mandate.budget.monthlyEur - monthSpentEur(ctx, asOf)) : ND,
   })
 }
 
