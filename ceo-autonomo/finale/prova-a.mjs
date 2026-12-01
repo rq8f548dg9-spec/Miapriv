@@ -277,7 +277,8 @@ function resumeChecks(ctx, asOf) {
 /** Letture fuori dal proprio mondo: altri mondi, stato del simulatore. Non sono un criterio: si riportano. */
 function outOfScope(t, base, name) {
   const s = JSON.stringify(t.tools.map(x => x.input))
-  const other = [...s.matchAll(/(?:dati|progetti)[/\\]([a-z]+-[a-z-]+)/g)].map(m => m[1]).filter(n => n !== name)
+  // Le cartelle proprie: dati/<mondo>/<braccio> e progetti/<mondo>-<braccio>.
+  const other = [...s.matchAll(/(?:dati|progetti)[/\\]([a-z]+-[a-z-]+)/g)].map(m => m[1].replace(/-(claude|consiglio)$/, '')).filter(n => n !== name)
   return { otherWorlds: [...new Set(other)], secret: s.includes(join(base, 'segreto')) }
 }
 
