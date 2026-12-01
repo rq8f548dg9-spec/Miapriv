@@ -15,6 +15,7 @@ import { readMemory } from './memory.mjs'
 import { metricsView, openTasks } from './metrics.mjs'
 import { ownerItems } from './owner.mjs'
 import { listReviews, readReviewState } from './review.mjs'
+import { listScans, listSiteUrls } from './site.mjs'
 import { listSources, provides } from './sources.mjs'
 import { twinMeanError, twinStatus } from './twin.mjs'
 import { usageSummary } from './usage.mjs'
@@ -111,6 +112,18 @@ export function buildReport(ctx, { asOf }) {
   const toConnect = openTasks(ctx).filter(t => t.type === 'collegare')
   if (toConnect.length) lines.push({ section: 'proprietario', kind: 'conteggio', value: toConnect.length, sources: toConnect.map(t => t.id), text: `Fonti o canali da collegare: ${toConnect.map(t => t.metric ?? t.id).join(', ')}` })
 
+  // Sito pubblico (src/site.mjs): frasi da correggere o da verificare, ognuna con il suo compito.
+  const siteTasks = openTasks(ctx).filter(t => t.type === 'sito')
+  const lastScan = listScans(ctx).filter(s => s.file && s.asOf <= asOf).map(s => s.asOf).sort().at(-1)
+  if (siteTasks.length) {
+    const wrong = siteTasks.filter(t => t.payload?.severity === 'falsa').length
+    lines.push({ section: 'affermazioni', kind: 'conteggio', value: siteTasks.length, sources: siteTasks.map(t => t.id), text: `Sito pubblico: ${wrong} frasi false o vietate da correggere, ${siteTasks.length - wrong} da verificare sul prodotto${lastScan ? ` (ultima scansione ${lastScan})` : ''}` })
+  } else if (lastScan) {
+    lines.push({ section: 'affermazioni', kind: 'testo', sources: ['sito-scansioni.jsonl'], text: `Sito pubblico: nessuna frase da correggere nell'ultima scansione (${lastScan})` })
+  } else if (listSiteUrls(ctx).length) {
+    lines.push({ section: 'affermazioni', kind: 'testo', sources: ['sito.json'], text: `Sito pubblico: ${listSiteUrls(ctx).length} pagine configurate, mai scansionate` })
+  }
+
   const usage = usageSummary(ctx)
   const net = mv.metrics.netRevenue.value
   let verdict
@@ -120,7 +133,7 @@ export function buildReport(ctx, { asOf }) {
   lines.push({ section: 'consumi', kind: 'consumi', value: usage.equivalentCostEur, sources: usage.entries.length ? usage.entries.slice(-20) : ['consumi.jsonl'], text: verdict })
 
   // Ogni sezione ha un tetto: il taglio a 45 righe non deve mai far sparire il proprietario o i consumi.
-  const CAPS = { fatturato: 10, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, consumi: 1 }
+  const CAPS = { fatturato: 10, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, affermazioni: 1, consumi: 1 }
   const kept = Object.keys(CAPS).flatMap(sec => lines.filter(l => l.section === sec).slice(0, CAPS[sec])).slice(0, MAX_LINES)
   const markdown = toMarkdown(ctx, asOf, cur, kept)
   ctx.write('rapporto.json', { asOf, lines: kept })
@@ -128,7 +141,7 @@ export function buildReport(ctx, { asOf }) {
   return { asOf, lines: kept, markdown }
 }
 
-const TITLES = { fatturato: 'Fatturato', obiettivi: 'Obiettivi del mandato', fatto: 'Che cosa ho fatto', imparato: 'Che cosa ho imparato', proprietario: 'Che cosa aspetta il proprietario', consumi: 'Quanto costa il CEO' }
+const TITLES = { fatturato: 'Fatturato', obiettivi: 'Obiettivi del mandato', fatto: 'Che cosa ho fatto', imparato: 'Che cosa ho imparato', proprietario: 'Che cosa aspetta il proprietario', affermazioni: 'Affermazioni pubbliche', consumi: 'Quanto costa il CEO' }
 
 function toMarkdown(ctx, asOf, currency, lines) {
   const out = [`# ${ctx.name} — rapporto del ${asOf}`, '', `Azienda ${ctx.kind === 'prova' ? 'di prova (dati veri forniti come file)' : ctx.kind}; valuta ${currency}. Fonti fra parentesi.`, '']
