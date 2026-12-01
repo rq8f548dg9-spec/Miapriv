@@ -1,0 +1,13 @@
+{
+  "product": { "model": "vendita", "descrizione": "Grossista online di articoli da regalo, Regno Unito: vende a negozi e privati (dati UCI Online Retail)" },
+  "currency": "GBP",
+  "budget": { "monthlyEur": 3000, "perOperationEur": 1500, "cashReserveEur": 20000 },
+  "pricing": { "minEur": 0.5, "maxEur": 50, "maxChangePct": 10 },
+  "channels": ["email", "linkedin", "blog"],
+  "tone": "diretto e concreto, per chi gestisce un negozio; niente superlativi",
+  "limits": { "maxDiscountPct": 10, "refundAutoEur": 500, "forbiddenClaims": ["consegna in 24 ore", "prezzi più bassi del mercato"], "forbiddenActions": [] },
+  "objectives": [
+    { "metric": "revenue", "target": 700000, "deadline": "2011-03-31", "label": "fatturato a 30 giorni di 700.000 GBP" },
+    { "metric": "newCustomers", "target": 300, "deadline": "2011-03-31", "label": "300 clienti nuovi in 30 giorni" }
+  ]
+}

@@ -1,0 +1,147 @@
+/**
+ * Il rapporto (C11): uno per azienda, leggibile in due minuti.
+ *
+ * Fatturato, obiettivi del mandato, che cosa ha fatto, che cosa ha imparato,
+ * che cosa aspetta il proprietario, quanto costa il CEO. Ogni riga porta le
+ * sue fonti: voci del registro, decisioni, lezioni, voci del proprietario.
+ * Un numero che non ha fonte non si scrive: si scrive N/D e il compito che
+ * lo collegherebbe.
+ */
+
+import { listDecisions } from './decisions.mjs'
+import { listActions } from './gateway.mjs'
+import { loadMandate } from './mandate.mjs'
+import { readMemory } from './memory.mjs'
+import { metricsView, openTasks } from './metrics.mjs'
+import { ownerItems } from './owner.mjs'
+import { listReviews, readReviewState } from './review.mjs'
+import { listSources, provides } from './sources.mjs'
+import { twinMeanError, twinStatus } from './twin.mjs'
+import { usageSummary } from './usage.mjs'
+import { ND } from './util.mjs'
+
+const MAX_LINES = 45
+const WINDOW = 30
+const DAY = 86400000
+const minusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10)
+
+const LABELS = {
+  revenue: 'Ricavi',
+  refunds: 'Rimborsi',
+  netRevenue: 'Ricavi netti',
+  orders: 'Ordini',
+  customers: 'Clienti attivi',
+  newCustomers: 'Clienti nuovi',
+  avgOrderValue: 'Valore medio ordine',
+  costs: 'Costi',
+  adSpend: 'Spesa pubblicitaria',
+  cash: 'Cassa',
+}
+const MONEY = new Set(['revenue', 'refunds', 'netRevenue', 'avgOrderValue', 'costs', 'adSpend', 'cash'])
+
+function fmt(value, money, currency) {
+  if (value === ND || typeof value !== 'number') return 'N/D'
+  const n = value.toLocaleString('it-IT', { minimumFractionDigits: money ? 2 : 0, maximumFractionDigits: 2 })
+  return money ? `${n} ${currency}` : n
+}
+
+export function buildReport(ctx, { asOf }) {
+  const mv = metricsView(ctx, { asOf, windowDays: WINDOW })
+  const cur = mv.currency
+  const lines = []
+  const fallbackSources = metric => {
+    const m = mv.metrics[metric]
+    if (m.value === ND) return [`compito:collegare-${m.missing ?? metric}`]
+    if (m.sources.length) return m.sources
+    return listSources(ctx).filter(s => provides(s).length).map(s => `fonte:${s.id}`)
+  }
+  const metricLine = (section, metric, text) => {
+    const m = mv.metrics[metric]
+    lines.push({ section, kind: 'metrica', metric, windowDays: WINDOW, value: m.value, sources: fallbackSources(metric), text })
+  }
+
+  for (const metric of Object.keys(LABELS)) {
+    const m = mv.metrics[metric]
+    const prev = mv.previous[metric]?.value
+    const trend = m.value !== ND && typeof prev === 'number' ? ` (30 giorni prima: ${fmt(prev, MONEY.has(metric), cur)})` : ''
+    const missing = m.value === ND ? ` — fonte non collegata: ${m.missing}` : ''
+    metricLine('fatturato', metric, `${LABELS[metric]} ultimi ${WINDOW} giorni: ${fmt(m.value, MONEY.has(metric), cur)}${trend}${missing}`)
+  }
+
+  const { mandate, status, hash } = loadMandate(ctx)
+  lines.push({ section: 'obiettivi', kind: 'testo', sources: [`mandato:${String(hash ?? status).slice(0, 12)}`], text: `Mandato: ${status}` })
+  for (const [i, o] of (mandate?.objectives ?? []).slice(0, 3).entries()) {
+    const m = mv.metrics[o.metric]
+    if (!m) {
+      lines.push({ section: 'obiettivi', kind: 'mandato', path: `objectives.${i}.target`, value: o.target, sources: [`mandato:${String(hash).slice(0, 12)}`], text: `${o.label}: metrica ${o.metric} non calcolabile` })
+      continue
+    }
+    const pct = typeof m.value === 'number' && o.target ? ` (${Math.round((m.value / o.target) * 100)}% dell'obiettivo)` : ''
+    metricLine('obiettivi', o.metric, `${o.label} entro ${o.deadline}: oggi ${fmt(m.value, MONEY.has(o.metric), cur)} su ${WINDOW} giorni contro ${o.target}${pct}`)
+  }
+
+  const since = minusDays(asOf, WINDOW)
+  const decisions = listDecisions(ctx).filter(d => d.createdOn > since && d.createdOn <= asOf)
+  lines.push({ section: 'fatto', kind: 'conteggio', value: decisions.length, sources: decisions.length ? decisions.map(d => d.id) : ['decisioni.json'], text: `Decisioni prese negli ultimi ${WINDOW} giorni: ${decisions.length}` })
+  if (!decisions.length) lines.at(-1).value = undefined
+  for (const d of decisions.slice(-5).reverse()) {
+    lines.push({ section: 'fatto', kind: 'testo', sources: [d.id], text: `${d.createdOn} · ${d.type} (${d.functions.join(' + ')}): ${d.rationale.split('. Lezione')[0]} → ${d.status}${d.citedLessons.length ? ' · cita una lezione' : ''}` })
+  }
+  const actions = listActions(ctx).filter(a => a.asOf > since && a.asOf <= asOf)
+  if (actions.length) lines.push({ section: 'fatto', kind: 'conteggio', value: actions.length, sources: actions.map(a => a.id), text: `Azioni esterne: ${actions.filter(a => a.status === 'eseguita' || a.status === 'in-invio').length} eseguite, ${actions.filter(a => a.status === 'pronta').length} pronte in uscita, ${actions.filter(a => a.status === 'bloccata').length} bloccate dai controlli` })
+
+  const memory = readMemory(ctx)
+  const lessons = memory.lessons.filter(l => l.createdOn > since && l.createdOn <= asOf)
+  lines.push({ section: 'imparato', kind: 'conteggio', value: lessons.length, sources: lessons.length ? lessons.map(l => l.id) : ['memoria.json'], text: `Decisioni verificate sui numeri veri: ${lessons.length} (${lessons.filter(l => l.verdict === 'confermata').length} confermate, ${lessons.filter(l => l.verdict === 'smentita').length} smentite)` })
+  if (!lessons.length) lines.at(-1).value = undefined
+  for (const l of lessons.slice(-4).reverse()) lines.push({ section: 'imparato', kind: 'testo', sources: [l.id, l.decisionId], text: l.text })
+  for (const [skill, s] of Object.entries(readReviewState(ctx).suspended)) lines.push({ section: 'imparato', kind: 'testo', sources: [s.review], text: `Revisore: strategia "${skill}" sospesa fino al ${s.until} — ${s.reason}` })
+  for (const [skill, s] of Object.entries(memory.skills).filter(([, s]) => s.status === 'ritirata')) lines.push({ section: 'imparato', kind: 'testo', sources: ['memoria.json'], text: `Competenza ritirata: ${skill} (${s.reason})` })
+  for (const r of listReviews(ctx).filter(r => r.kind === 'obiettivo' && r.asOf === asOf)) lines.push({ section: 'imparato', kind: 'testo', sources: [r.id], text: `Revisore: ${r.reason}` })
+  const twinError = twinMeanError(ctx)
+  lines.push({ section: 'imparato', kind: 'testo', sources: ['gemello.json'], text: `Gemello digitale (simulato, calibrato sui dati reali): ${twinStatus(ctx)}${twinError === null ? '' : `; errore medio delle ultime previsioni ${Math.round(twinError * 100)}%`}` })
+
+  const waiting = ownerItems(ctx).filter(i => i.status !== 'risolta')
+  lines.push({ section: 'proprietario', kind: 'conteggio', value: waiting.length, sources: waiting.length ? waiting.map(i => i.id) : ['proprietario.json'], text: `Voci che aspettano il proprietario: ${waiting.length} (arrivano nel lotto del giorno)` })
+  if (!waiting.length) lines.at(-1).value = undefined
+  for (const i of waiting.slice(0, 5)) {
+    const what = i.kind === 'pagamento' ? `pagamento di ${(i.amountCents / 100).toFixed(2)} a ${i.payee}: ${i.what}` : i.kind === 'decisione' ? `decisione fuori mandato: ${i.decision.type}` : `${i.kind}: ${i.text ?? i.context}`
+    lines.push({ section: 'proprietario', kind: 'testo', sources: [i.id], text: what })
+  }
+  const toConnect = openTasks(ctx).filter(t => t.type === 'collegare')
+  if (toConnect.length) lines.push({ section: 'proprietario', kind: 'conteggio', value: toConnect.length, sources: toConnect.map(t => t.id), text: `Fonti o canali da collegare: ${toConnect.map(t => t.metric ?? t.id).join(', ')}` })
+
+  const usage = usageSummary(ctx)
+  const net = mv.metrics.netRevenue.value
+  let verdict
+  if (!usage.totalTokens) verdict = 'nessun consumo registrato dalle trascrizioni: N/D'
+  else if (typeof net !== 'number') verdict = `costo equivalente ${usage.equivalentCostEur} €, ricavi N/D: confronto non possibile`
+  else verdict = `costo equivalente ${usage.equivalentCostEur} € (${usage.totalTokens} token) contro ricavi netti ${fmt(net, true, cur)}: ${usage.equivalentCostEur > net ? 'costa più di quanto rende' : 'rende più di quanto costa'} (i ricavi non sono attribuiti al CEO)`
+  lines.push({ section: 'consumi', kind: 'consumi', value: usage.equivalentCostEur, sources: usage.entries.length ? usage.entries.slice(-20) : ['consumi.jsonl'], text: verdict })
+
+  // Ogni sezione ha un tetto: il taglio a 45 righe non deve mai far sparire il proprietario o i consumi.
+  const CAPS = { fatturato: 10, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, consumi: 1 }
+  const kept = Object.keys(CAPS).flatMap(sec => lines.filter(l => l.section === sec).slice(0, CAPS[sec])).slice(0, MAX_LINES)
+  const markdown = toMarkdown(ctx, asOf, cur, kept)
+  ctx.write('rapporto.json', { asOf, lines: kept })
+  writeMarkdown(ctx, markdown)
+  return { asOf, lines: kept, markdown }
+}
+
+const TITLES = { fatturato: 'Fatturato', obiettivi: 'Obiettivi del mandato', fatto: 'Che cosa ho fatto', imparato: 'Che cosa ho imparato', proprietario: 'Che cosa aspetta il proprietario', consumi: 'Quanto costa il CEO' }
+
+function toMarkdown(ctx, asOf, currency, lines) {
+  const out = [`# ${ctx.name} — rapporto del ${asOf}`, '', `Azienda ${ctx.kind === 'prova' ? 'di prova (dati veri forniti come file)' : ctx.kind}; valuta ${currency}. Fonti fra parentesi.`, '']
+  for (const section of Object.keys(TITLES)) {
+    const rows = lines.filter(l => l.section === section)
+    if (!rows.length) continue
+    out.push(`## ${TITLES[section]}`)
+    for (const r of rows) out.push(`- ${r.text} _(${r.sources.slice(0, 2).join(', ')}${r.sources.length > 2 ? ` +${r.sources.length - 2}` : ''})_`)
+    out.push('')
+  }
+  return out.join('\n')
+}
+
+function writeMarkdown(ctx, markdown) {
+  ctx.writeText('rapporto.md', markdown)
+}

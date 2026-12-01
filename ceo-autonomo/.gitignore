@@ -1,0 +1,7 @@
+# Dati delle aziende: restano sul disco del proprietario, mai nel repository
+dati/
+prova/dati/
+node_modules/
+*.cpuprofile
+.env
+.env.*

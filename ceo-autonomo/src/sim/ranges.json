@@ -1,0 +1,18 @@
+{
+  "note": "Intervalli da cui si estraggono i parametri di ogni mondo simulato. 'fonte' indica da dove viene l'intervallo; dove non esiste una fonte pubblica il parametro è dichiarato come ipotesi interna. Consultati il 2026-11-30.",
+  "params": {
+    "searchCpc": { "min": 1.6, "max": 5.4, "unit": "euro per click", "source": "WordStream Google Ads Benchmarks 2024 (media 4,66 $, minimo di settore Arts & Entertainment 1,63 $); Search Engine Journal, media 12 mesi 5,42 $" },
+    "socialCpc": { "min": 0.6, "max": 1.9, "unit": "euro per click", "source": "WordStream Facebook Ads Benchmarks 2024-2026 (traffico 0,60-0,83 $; campagne lead 1,88 $, Search Engine Land 2024)" },
+    "displayCpc": { "min": 0.25, "max": 0.8, "unit": "euro per click", "source": "WordStream Google Ads industry benchmarks, rete display (ordine di 0,6 $); non riverificato in questa sessione: trattare come ipotesi" },
+    "searchClickToLead": { "min": 0.0375, "max": 0.075, "unit": "quota", "source": "Tasso di conversione delle campagne search: Instapage 4,40%, WordStream 2024 6,96%, Search Engine Land 2025 7,52%" },
+    "socialToSearchLeadRatio": { "min": 0.3, "max": 0.5, "unit": "rapporto", "source": "Ipotesi interna: rapporto fra resa per click social e search ripreso dal simulatore executive (0,39), con margine dichiarato" },
+    "displayToSearchLeadRatio": { "min": 0.08, "max": 0.2, "unit": "rapporto", "source": "Ipotesi interna: rapporto display/search ripreso dal simulatore executive (0,13), con margine dichiarato" },
+    "ecommerceConversion": { "min": 0.014, "max": 0.04, "unit": "quota visita-acquisto", "source": "Adobe (1-4%), Triple Whale (media globale 2,66%, Shopify 1,4%)" },
+    "saasMonthlyChurn": { "min": 0.025, "max": 0.07, "unit": "quota mensile", "source": "Lenny's Newsletter (B2B SMB buono 2,5-5%); benchmark di settore SMB SaaS 3-7% mensile (Vena, Powered by Search)" },
+    "ecommerceRefundRate": { "min": 0.014, "max": 0.065, "unit": "quota degli ordini", "source": "Metorik 2025: media WooCommerce 1,4% degli ordini, abbigliamento 6,5%" },
+    "paymentFee": { "min": 0.015, "max": 0.029, "unit": "quota dell'incasso", "source": "Listino Stripe per carte europee e internazionali; non riverificato in questa sessione" },
+    "priceElasticity": { "min": 0.8, "max": 3.0, "unit": "valore assoluto", "source": "Meta-analisi: Tellis 1988 (media -1,76), Bijmolt, van Heerde e Pieters 2005 (media -2,62)" },
+    "marketSizeFactor": { "min": 0.6, "max": 1.4, "unit": "moltiplicatore", "source": "Ipotesi interna: dimensione del mercato del simulatore executive ±40%, per non premiare un solo mondo" },
+    "fixedCostFactor": { "min": 0.8, "max": 1.25, "unit": "moltiplicatore", "source": "Ipotesi interna: costi fissi del simulatore executive -20%/+25%" }
+  }
+}

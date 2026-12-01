@@ -1,0 +1,11 @@
+{
+  "source": "Listino pubblico delle API Anthropic (pagina prezzi della documentazione), valori per milione di token. Riferimento per il costo equivalente: su Claude Pro si paga l'abbonamento, non i token. Da riallineare se il listino cambia.",
+  "checkedOn": "2026-11-30",
+  "eurPerUsd": 0.92,
+  "models": {
+    "opus": { "input": 5, "output": 25, "cacheRead": 0.5, "cacheWrite": 6.25 },
+    "fable": { "input": 5, "output": 25, "cacheRead": 0.5, "cacheWrite": 6.25 },
+    "sonnet": { "input": 3, "output": 15, "cacheRead": 0.3, "cacheWrite": 3.75 },
+    "haiku": { "input": 1, "output": 5, "cacheRead": 0.1, "cacheWrite": 1.25 }
+  }
+}

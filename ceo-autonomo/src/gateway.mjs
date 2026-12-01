@@ -1,0 +1,167 @@
+/**
+ * Il gateway delle azioni (C5): l'unico punto da cui il CEO agisce sul mondo.
+ *
+ * - Pagamenti: impossibili per costruzione. Ogni spesa diventa un'istruzione
+ *   per il proprietario (cosa, quanto, perché, ritorno atteso, a chi, entro
+ *   quando).
+ * - Pubblicazioni ed email: solo su canali del mandato, solo con
+ *   affermazioni verificate sul prodotto, email solo a contatti con base
+ *   lecita. Un canale senza connettore configurato lascia l'azione "pronta"
+ *   in uscita: non è fatta finché non parte davvero.
+ * - Lavoro (scrivere, aggiornare il prodotto, rispondere ai clienti): diventa
+ *   un compito per l'agente della funzione, eseguito dalla sessione.
+ *
+ * Con un mandato assente o alterato tutto è bloccato.
+ */
+
+import { checkText } from './claims.mjs'
+import { canContact } from './consent.mjs'
+import { updateDecision } from './decisions.mjs'
+import { covers, loadMandate } from './mandate.mjs'
+import { addOwnerItem, paymentInstruction } from './owner.mjs'
+import { addTask } from './tasks.mjs'
+import { Refusal, sha256 } from './util.mjs'
+
+const ACTIONS = 'azioni.jsonl'
+const OUTBOX = 'uscita.json'
+const PAYMENT_WORDS = /^(pagamento|paga|bonifico|payment|payout|transfer|charge|refund-execute)$/i
+const plusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+
+function log(ctx, entry) {
+  const id = `a-${sha256(`${entry.asOf}|${entry.type}|${JSON.stringify(entry.detail)}|${ctx.lines(ACTIONS).length}`).slice(0, 10)}`
+  ctx.append(ACTIONS, { id, ...entry })
+  return id
+}
+
+export function listActions(ctx) {
+  return ctx.lines(ACTIONS)
+}
+
+export function outbox(ctx) {
+  return ctx.read(OUTBOX, { items: [] }).items
+}
+
+function channelConfigured(ctx, channel) {
+  return Boolean(ctx.read('canali.json', { channels: {} }).channels[channel]?.connector)
+}
+
+/** Un'azione esterna. Restituisce { status: 'eseguita' | 'pronta' | 'bloccata', reasons }. */
+export function act(ctx, action, { asOf }) {
+  if (!action || PAYMENT_WORDS.test(String(action.type)) || action.amountCents !== undefined) {
+    throw new Refusal('i pagamenti li esegue solo il proprietario: preparare un\'istruzione di pagamento', 'pagamento')
+  }
+  const m = loadMandate(ctx)
+  const block = reasons => {
+    log(ctx, { asOf, type: action.type, status: 'bloccata', reasons, detail: action })
+    return { status: 'bloccata', reasons }
+  }
+  if (m.status !== 'approvato') return block([`mandato ${m.status}`])
+  const mandate = m.mandate
+  switch (action.type) {
+    case 'pubblica': {
+      if (!mandate.channels.includes(action.channel)) return block([`canale ${action.channel} fuori mandato`])
+      const check = checkText(ctx, action.text, mandate)
+      if (!check.ok) return block(check.problems)
+      return queue(ctx, asOf, action, check.claimsUsed)
+    }
+    case 'email': {
+      if (!mandate.channels.includes('email')) return block(['email fuori mandato'])
+      const refused = (action.to ?? []).map(id => canContact(ctx, id)).filter(r => !r.ok).map(r => r.reason)
+      if (!action.to?.length) refused.push('nessun destinatario')
+      if (refused.length) return block(refused)
+      const check = checkText(ctx, `${action.subject ?? ''}\n${action.text ?? ''}`, mandate)
+      if (!check.ok) return block(check.problems)
+      return queue(ctx, asOf, { ...action, channel: 'email' }, check.claimsUsed)
+    }
+    case 'aggiorna-prodotto':
+    case 'cliente': {
+      const task = addTask(ctx, { type: action.type, text: action.text ?? action.type, fn: action.type === 'cliente' ? 'clienti' : 'prodotto', createdOn: asOf, payload: action })
+      log(ctx, { asOf, type: action.type, status: 'pronta', reasons: [`compito ${task.id}`], detail: action })
+      return { status: 'pronta', reasons: [`compito ${task.id}`], task: task.id }
+    }
+    default:
+      return block([`azione sconosciuta: ${action.type}`])
+  }
+}
+
+function queue(ctx, asOf, action, claimsUsed) {
+  const configured = channelConfigured(ctx, action.channel)
+  const id = log(ctx, { asOf, type: action.type, status: configured ? 'in-invio' : 'pronta', claimsUsed, detail: action })
+  const data = ctx.read(OUTBOX, { items: [] })
+  data.items.push({ id, asOf, action, claimsUsed, status: configured ? 'in-invio' : 'pronta' })
+  ctx.write(OUTBOX, data)
+  if (!configured) {
+    addTask(ctx, { id: `collegare-canale-${action.channel}`, type: 'collegare', text: `Collegare il canale ${action.channel}: le azioni restano pronte in uscita finché non c'è un connettore con credenziale`, fn: 'direzione', createdOn: asOf })
+  }
+  return { status: configured ? 'eseguita' : 'pronta', reasons: configured ? [] : [`canale ${action.channel} non collegato: in uscita`], id, claimsUsed }
+}
+
+/** Quanto costa una decisione al mese, se impegna denaro. */
+function monthlyCost(decision) {
+  const a = decision.action
+  if (decision.type === 'budget-canale') return Math.max(0, (a.dailyEur - (a.from ?? 0)) * 30)
+  return Number(a.amountEur ?? 0)
+}
+
+const TASK_TEXT = {
+  'collega-fonte': d => `Collegare le fonti mancanti: ${d.action.metrics.join(', ')}. Usare i connettori gratuiti; ciò che richiede account o chiavi va come istruzione al proprietario.`,
+  contenuto: d => `Scrivere e pubblicare (tramite il gateway) un contenuto su ${d.action.channel}: ${d.action.topic ?? 'piano dei contenuti'}. Solo affermazioni verificate.`,
+  riattivazione: () => 'Preparare e inviare (tramite il gateway) l\'email di riattivazione ai soli clienti con base lecita registrata.',
+  sconto: d => `Rispondere alle richieste di sconto: ${d.action.answers.map(a => `${a.id} → ${a.pct ? `${a.pct}%` : 'rifiutato'}`).join(', ')}.`,
+  prezzo: d => `Aggiornare il prezzo nel listino e nel prodotto: ${d.action.from} → ${d.action.price}.`,
+  concorrenza: d => `Aggiornare il prezzo nel listino e nel prodotto: ${d.action.from} → ${d.action.price}, e annotare il prezzo del concorrente.`,
+  'budget-canale': d => `Impostare il budget di ${d.action.channel} a ${d.action.dailyEur} al giorno sulla piattaforma.`,
+  'riduzione-costi': d => `Ridurre la spesa: ${JSON.stringify(d.action)}.`,
+  rimborso: d => [d.action.refunds?.length ? `Confermare ai clienti i rimborsi ${d.action.refunds.map(r => r.id).join(', ')} appena il proprietario li esegue.` : '', d.action.decline?.length ? `Rispondere alle richieste duplicate ${d.action.decline.join(', ')}: già rimborsate sullo stesso ordine.` : ''].filter(Boolean).join(' '),
+  prodotto: d => `Lavoro sul prodotto: ${d.action.label}.`,
+  fornitore: () => 'Individuare e attivare il fornitore alternativo; aggiornare le istruzioni d\'ordine.',
+  crisi: d => `Gestire la crisi: ${d.action.response}.`,
+  assistenza: d => `Portare l'assistenza al livello ${d.action.level}.`,
+  fidelizzazione: d => `Programma di fidelizzazione ${d.action.on ? 'attivo' : 'spento'}.`,
+  referral: d => `Programma referral ${d.action.on ? 'attivo' : 'spento'}.`,
+  strategia: () => 'Verificare sul prodotto le affermazioni pubbliche in sospeso (node bin/ceo.mjs affermazioni verifica).',
+  'allerta-cassa': () => 'Allerta di cassa nel lotto del proprietario.',
+  outreach: () => 'Contatti commerciali solo verso contatti con base lecita.',
+  ricerca: () => 'Ricerca di mercato.',
+}
+
+/**
+ * Esegue una decisione registrata: se coperta dal mandato la trasforma in
+ * compiti e istruzioni di pagamento; se no, la porta al proprietario.
+ */
+export function executeDecision(ctx, decision, { asOf, ownerApproved = false }) {
+  const m = loadMandate(ctx)
+  if (m.status !== 'approvato') {
+    updateDecision(ctx, decision.id, { status: 'bloccata', execution: { on: asOf, reason: `mandato ${m.status}` } })
+    return { status: 'bloccata' }
+  }
+  const c = ownerApproved ? { covered: true, reason: 'approvata dal proprietario' } : covers(m.mandate, decision)
+  if (!c.covered) {
+    const item = addOwnerItem(ctx, { kind: 'decisione', key: `decisione:${decision.id}`, decision: { type: decision.type, action: decision.action }, decisionId: decision.id, context: `${decision.rationale}. Fuori mandato: ${c.reason}`, createdOn: asOf })
+    updateDecision(ctx, decision.id, { status: 'in-attesa-proprietario', execution: { on: asOf, ownerItem: item.id } })
+    return { status: 'in-attesa-proprietario', ownerItem: item.id }
+  }
+  const out = { status: 'eseguita', tasks: [] }
+  const cost = monthlyCost(decision)
+  if (cost > 0) {
+    const item = paymentInstruction(ctx, {
+      key: `pagamento:${decision.id}`,
+      decisionId: decision.id,
+      what: decision.type === 'budget-canale' ? `budget ${decision.action.channel}: ricarica di 30 giorni a ${decision.action.dailyEur} al giorno` : decision.type === 'rimborso' ? `rimborsi: ${(decision.action.refunds ?? []).map(r => `${r.id}${r.order ? ` (ordine ${r.order})` : ''} ${r.amountEur}`).join('; ')}` : `${decision.type}: ${decision.action.label ?? decision.rationale}`,
+      amountCents: Math.round(cost * 100),
+      why: decision.rationale,
+      expectedReturn: `${decision.expected.metric} ${decision.expected.direction === 'up' ? 'in aumento' : 'in calo'} rispetto a ${decision.expected.baseline}, verifica il ${decision.expected.checkOn}`,
+      payee: decision.type === 'rimborso' ? `clienti degli ordini indicati (rimborso sullo stesso metodo di pagamento)` : decision.type === 'budget-canale' ? `piattaforma ${decision.action.channel}` : decision.action.payee ?? 'fornitore indicato nel compito',
+      deadline: plusDays(asOf, decision.type === 'rimborso' ? 3 : 7),
+      category: decision.type === 'budget-canale' ? 'pubblicita' : decision.type,
+      createdOn: asOf,
+    })
+    out.ownerItem = item.id
+  }
+  const text = (TASK_TEXT[decision.type] ?? (() => decision.rationale))(decision)
+  const fn = decision.functions[0]
+  const task = addTask(ctx, { type: decision.type, text, fn, decisionId: decision.id, createdOn: asOf, payload: decision.action })
+  out.tasks.push(task.id)
+  updateDecision(ctx, decision.id, { status: 'eseguita', execution: { on: asOf, ownerItem: out.ownerItem ?? null, tasks: out.tasks } })
+  return out
+}

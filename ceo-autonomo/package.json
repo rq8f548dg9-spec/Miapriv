@@ -1,0 +1,14 @@
+{
+  "name": "ceo-autonomo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CEO autonomo: gestisce aziende reali da Claude Code, entro un mandato, senza mai pagare.",
+  "engines": { "node": ">=20" },
+  "bin": { "ceo": "bin/ceo.mjs" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs test/accettazione/c01-c03.test.mjs test/accettazione/c04-c06.test.mjs test/accettazione/c07-c11.test.mjs",
+    "accettazione": "node --test --test-timeout=3600000 test/accettazione/*.test.mjs",
+    "collaudo": "node bin/ceo.mjs collaudo"
+  }
+}

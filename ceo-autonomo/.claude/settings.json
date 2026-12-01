@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node bin/ceo.mjs:*)",
+      "Bash(node --test:*)",
+      "Bash(npm test:*)"
+    ],
+    "deny": [
+      "Bash(node bin/ceo.mjs owner:*)",
+      "Bash(node ./bin/ceo.mjs owner:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/proprietario.key.pem)",
+      "Edit(dati/**)",
+      "Write(dati/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/hooks/session-start.mjs\"" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash|PowerShell|WebFetch|Write|Edit|MultiEdit|NotebookEdit|mcp__.*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/hooks/guard.mjs\"" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/hooks/usage.mjs\"" }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/hooks/usage.mjs\"" }] }
+    ]
+  }
+}

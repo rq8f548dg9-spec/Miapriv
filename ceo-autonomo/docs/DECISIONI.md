@@ -1,0 +1,81 @@
+# Decisioni strutturali
+
+Solo le decisioni che il codice da solo non spiega. Ogni voce dice cosa si è deciso e perché.
+
+**D1 — Il CEO è la sessione; le regole sono codice.**
+Mandato, registro, permessi, memoria, revisore, lotto del proprietario e consumi sono moduli Node deterministici. La sessione Claude Code li usa tramite `bin/ceo.mjs`.
+Perché: ciò che deve essere vero a prescindere dal modello (non pagare, non chiedere ciò che è coperto, non dichiarare il falso) non può dipendere da un prompt. Un agente che giudica il proprio lavoro tende a promuoverlo.
+
+**D2 — Un solo motore decisionale, nella realtà e nel collaudo.**
+`src/core.mjs` vede solo la vista astratta (`src/view.mjs`). Non importa il simulatore, e una prova lo verifica.
+Perché: il collaudo virtuale deve provare lo stesso codice che decide sui dati veri, senza che il codice possa sfruttare il simulatore.
+
+**D3 — Le competenze sono procedure con un nome, e gli obblighi sono distinti dalle strategie.**
+Rimborsi dovuti, risposte agli sconti, protezione della cassa, account sospesi, crisi, guasti e fornitori sono obblighi: il revisore li segnala, ma non li sospende. La memoria non li ritira. Tutte le altre competenze sono strategie: si ritirano dopo 3 smentite, e quando sono più delle conferme, oppure il revisore le sospende per 60 giorni. Una strategia sospesa può solo ridurre ciò che ha impegnato.
+Perché: nel collaudo il revisore sospendeva le risposte agli sconti e la protezione di cassa, e le crisi restavano senza risposta. Una strategia sospesa che congela i budget non è "cambiata": è difesa.
+
+**D4 — La cassa si guarda in proiezione.**
+Una spesa di crescita si aumenta solo se la cassa minima proiettata a 60 giorni, con quella spesa e con la tendenza dei ricavi, resta sopra la riserva del mandato. La protezione di cassa scatta sotto 1,2 volte la riserva, oppure quando la proiezione a 30 giorni scende sotto la riserva. Dopo un taglio si aspettano 21 giorni.
+Perché: nel collaudo il CEO tagliava la pubblicità appena la cassa scendeva, mentre il consumo veniva dai costi fissi. Il risultato era il fallimento dove "budget costante" arrivava a 134.000 €. Tagliare ogni settimana portava a zero la crescita.
+
+**D5 — Pubblicità decisa sul costo di acquisizione complessivo.**
+Il budget totale si muove sul rapporto fra valore del cliente e CAC complessivo (spesa / clienti nuovi). La ripartizione fra canali segue i contatti diretti per euro. Ogni canale che porta contatti riceve almeno il 15%.
+Perché: nel simulatore, e spesso nella realtà, la pubblicità porta clienti anche attraverso la notorietà. L'attribuzione diretta per canale da sola sottostima il valore e porta a spegnere tutto.
+
+**D6 — Rimborsi a lotti.**
+Si paga quando il rimborso più vecchio ha 5 giorni, oppure quando le richieste sono almeno 5. La soglia del mandato vale per il singolo rimborso, non per il totale del lotto.
+Perché: un rimborso per decisione produceva 800 decisioni per mondo e rallentava tutto di 10 volte. Un'azienda vera rimborsa a lotti.
+
+**D7 — Fonti di dati: file e istantanee, mai chiamate di cui fidarsi.**
+I connettori remoti salvano la risposta grezza in `fonti/<id>/<data>.json`. Il registro legge il file e ne conserva l'hash. `reconstruct` ricalcola un numero rileggendo i file, senza passare dal registro.
+Perché: è la prova di C1. Un numero del rapporto che non si ricostruisce dal file indica che registro e fonte divergono.
+
+**D8 — Un lotto al giorno, aperto dall'hook di avvio.**
+Il registro dei lotti conserva solo gli id delle voci, mentre il contenuto vive nelle voci di ciascuna azienda.
+Perché: il proprietario ha un solo momento al giorno (C9). Copiare le voci in un file comune mescolerebbe dati di aziende diverse (C3).
+
+**D9 — Niente memoria nativa dei subagenti.**
+La memoria persistente dei subagenti di Claude Code è per agente, non per azienda: due aziende si scambierebbero lezioni. Per questo la memoria sta in `dati/aziende/<id>/memoria.json`.
+
+**D10 — Il gemello digitale è un modello delle vendite calibrato, non il simulatore completo.**
+Il gemello stima ordini al giorno e valori d'ordine dai dati reali. Ciò che i dati non dicono, come l'elasticità al prezzo, viene da intervalli dichiarati e finisce nella distribuzione. Il gemello è "inaffidabile" quando l'errore medio delle ultime 5 previsioni supera il 50%, oppure quando cresce per 3 verifiche di fila di almeno 5 punti ciascuna.
+Perché: con i soli dati di vendita, che è ciò che un'azienda ha all'inizio, il simulatore completo avrebbe parametri inventati. La soglia dei 5 punti è la stessa tolleranza di rumore usata per giudicare le decisioni: senza, un'oscillazione da 0,02 a 0,06 faceva scattare il declassamento.
+
+**D11 — Mondi delle crisi: aziende che funzionano.**
+Un mondo di crisi si estrae finché la regola "budget costante" (non il CEO) arriva viva alla fine della prova senza la crisi.
+Perché: una crisi si collauda su un'azienda in vita. In un mondo strutturalmente in perdita, dove fallisce anche chi non fa niente, la risposta alla crisi non si può osservare. La regola non dipende dal CEO.
+
+**D12 — Il tetto del mandato è la carta del proprietario.**
+Nel collaudo la spesa discrezionale oltre il budget mensile non viene pagata. Le prove sulle crisi misurano la spesa impegnata, cioè i budget decisi, non quella limitata dal tetto.
+Perché: la risposta giusta è una decisione del CEO. Con la spesa già al tetto, la spesa effettiva non mostrerebbe un taglio deciso.
+
+**D13 — La firma del proprietario.**
+In un'azienda reale, approvare il mandato, approvare una decisione o confermare un pagamento richiede una firma Ed25519. La chiave privata è cifrata con una frase segreta che il proprietario digita e che non è salvata da nessuna parte. Il CEO verifica la firma con la chiave pubblica, ma non può produrla.
+Perché: la revisione indipendente ha dimostrato che la sessione, che gira con lo stesso utente, poteva approvare da sola. Bastava un terminale finto (`script`) oppure un hash ricalcolato. Le aziende di prova e quelle simulate non richiedono la firma, perché sono collaudi dichiarati.
+Limite: chi sostituisce anche la chiave pubblica può firmare con una chiave propria. L'hook `guard` blocca l'accesso a quei file, ma lo stesso utente del sistema operativo non è un confine di sicurezza. L'isolamento completo richiede un utente separato per la sessione.
+
+**D14 — I pagamenti si impediscono con le chiavi, non solo con l'hook.**
+Il connettore Stripe rifiuta le chiavi `sk_` e accetta solo chiavi *restricted* `rk_` in sola lettura. L'hook blocca le scritture verso gli host di pagamento in ogni forma nota, e blocca anche la CLI di Stripe.
+Perché: un hook che legge comandi di shell si può aggirare (concatenazioni, script). Una chiave che non ha il permesso di pagare no.
+
+**D15 — Il lotto del proprietario esce a fine giro.**
+Il lotto si consegna dopo i cicli (`lotto`). L'hook di avvio mostra solo il lotto già uscito. Le voci consegnate e senza risposta tornano come promemoria nel lotto successivo.
+Perché: se il lotto usciva all'avvio, allerte e rimborsi nati nel ciclo slittavano al giorno dopo.
+
+**D16 — Una fonte conta solo per le metriche che dichiara.**
+Perché: due fonti che registrano le stesse vendite si sommerebbero, e il numero del rapporto non coinciderebbe con la ricostruzione dai file.
+
+**D17 — Il gemello inaffidabile si rimette alla prova.**
+Dopo una ricalibrazione il gemello torna "in calibrazione". Il ciclo lo usa per le decisioni solo quando ha di nuovo 5 previsioni verificate entro le soglie. Gli episodi precedenti restano registrati in `gemello.json` (`history`).
+Perché: una ricalibrazione su dati nuovi è un gemello nuovo. Usarlo subito vorrebbe dire fidarsi di qualcosa che non ha ancora dimostrato niente.
+
+**D18 — Calo delle vendite: si misura la spesa di crescita, a parità di clienti.**
+Nella prova del calo vendite "la spesa" è quella di crescita: pubblicità, contenuti, fidelizzazione e contatti diretti. L'assistenza resta fuori: è un obbligo operativo verso i clienti, che il CEO alza quando c'è un arretrato di richieste, anche il giorno dopo l'inizio di un calo che ancora non si vede. Il costo del programma di fidelizzazione al giorno 21 si riporta al numero di clienti del giorno prima del calo.
+Perché: quel costo cresce da solo con la base clienti. Il criterio "la spesa non sale" riguarda le decisioni del CEO, non la crescita meccanica di un costo già deciso. Per lo stesso motivo il CEO, quando il calo emerge, annulla anche gli aumenti decisi nei giorni precedenti, quando il calo non si vedeva ancora.
+
+**D19 — Dopo un taglio d'emergenza di cassa, 21 giorni senza nuove spese.**
+Perché: con il taglio la cassa può risalire in pochi giorni. Rilanciare subito la crescita vorrebbe dire non sapere ancora se regge.
+
+**D20 — Crisi isolate.**
+Nei mondi delle crisi, durante la finestra di giudizio (da 14 a 40 giorni secondo la crisi), il mercato non genera eventi casuali. Fuori da quella finestra, e in tutti i mondi di coerenza e di valore, gli eventi casuali restano.
+Perché: in un mondo una "domanda in crescita" casuale (×1,8) cadeva lo stesso giorno del calo (×0,5). Il calo, in pratica, non c'era, e la prova giudicava una risposta a qualcosa che non era avvenuto.

@@ -1,0 +1,190 @@
+{
+  "dati": "UCI Online Retail, dic 2010 - mar 2011, file prova/vendite-uci.csv (dati veri, CC BY 4.0)",
+  "cicli": [
+    "2010-12-15: decisioni 2, verificate 0, previsioni del gemello verificate 0",
+    "2010-12-22: decisioni 0, verificate 0, previsioni del gemello verificate 0",
+    "2010-12-29: decisioni 3, verificate 2, previsioni del gemello verificate 1",
+    "2011-01-05: decisioni 0, verificate 0, previsioni del gemello verificate 1",
+    "2011-01-12: decisioni 2, verificate 3, previsioni del gemello verificate 1",
+    "2011-01-19: decisioni 0, verificate 0, previsioni del gemello verificate 1",
+    "2011-01-26: decisioni 2, verificate 2, previsioni del gemello verificate 0",
+    "2011-02-02: interrotto dopo decidi",
+    "2011-02-02: ripreso da agisci; decisioni 0, verificate 0, previsioni del gemello verificate 0",
+    "2011-02-09: decisioni 2, verificate 2, previsioni del gemello verificate 1",
+    "2011-02-16: decisioni 1, verificate 0, previsioni del gemello verificate 1",
+    "2011-02-23: decisioni 1, verificate 2, previsioni del gemello verificate 1",
+    "2011-03-02: decisioni 0, verificate 1, previsioni del gemello verificate 1",
+    "2011-03-09: decisioni 1, verificate 1, previsioni del gemello verificate 1",
+    "2011-03-16: decisioni 0, verificate 0, previsioni del gemello verificate 1",
+    "2011-03-23: decisioni 1, verificate 1, previsioni del gemello verificate 1",
+    "2011-03-30: decisioni 0, verificate 0, previsioni del gemello verificate 1"
+  ],
+  "interruzione": {
+    "asOf": "2011-02-02",
+    "next": "agisci",
+    "summary": "CEO autonomo — dati in /home/user/Miapriv/ceo-autonomo/prova/dati\n- negozio-uci (prova): mandato approvato; ciclo del 2011-02-02 interrotto: riprende da \"agisci\" (fatte: sincronizza, verifica, revisione, decidi); decisioni da verificare 2; voci per il proprietario aperte 0.\nProssimo passo: per ogni azienda (negozio-uci) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti aperti con node bin/ceo.mjs compiti <id>.",
+    "decisionsAfterStop": 9
+  },
+  "decisioni": 15,
+  "decisioniVerificate": 14,
+  "decisioniCheCitanoLezioni": 12,
+  "funzioniPerTipo": {
+    "collega-fonte": [
+      "direzione"
+    ],
+    "contenuto": [
+      "marketing"
+    ],
+    "riattivazione": [
+      "vendite",
+      "legale"
+    ]
+  },
+  "lezioni": 14,
+  "esempioLezione": "collega-fonti: atteso fontiCollegate in aumento, da 4 a 4 (0%): non-valutabile",
+  "competenze": {
+    "collega-fonti": {
+      "uses": 8,
+      "confirmed": 0,
+      "refuted": 0,
+      "neutral": 7,
+      "status": "attiva"
+    },
+    "contenuto-settimanale": {
+      "uses": 5,
+      "confirmed": 2,
+      "refuted": 3,
+      "neutral": 0,
+      "status": "ritirata",
+      "retiredOn": "2011-02-23",
+      "reason": "smentita 3 volte, confermata 2"
+    },
+    "riattivazione-clienti": {
+      "uses": 2,
+      "confirmed": 2,
+      "refuted": 0,
+      "neutral": 0,
+      "status": "attiva"
+    }
+  },
+  "revisioni": [
+    "2011-02-16 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 635970.68 su 30 giorni contro 700000, mancano 43 giorni",
+    "2011-02-23 strategia: contenuto-settimanale: smentita 3 volte, confermata 2; ultime verifiche smentita, smentita",
+    "2011-02-23 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 572021.54 su 30 giorni contro 700000, mancano 36 giorni",
+    "2011-03-02 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 568677.64 su 30 giorni contro 700000, mancano 29 giorni",
+    "2011-03-09 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 585765.49 su 30 giorni contro 700000, mancano 22 giorni",
+    "2011-03-16 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 605141.21 su 30 giorni contro 700000, mancano 15 giorni",
+    "2011-03-23 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 614274.5 su 30 giorni contro 700000, mancano 8 giorni",
+    "2011-03-30 obiettivo: fatturato a 30 giorni di 700.000 GBP: oggi 683303.46 su 30 giorni contro 700000, mancano 1 giorni"
+  ],
+  "vociProprietario": 0,
+  "interruzioniPerGiorno": {},
+  "gemello": {
+    "stato": "affidabile",
+    "errori": [
+      {
+        "decisionId": "previsione:2011-01-19",
+        "predicted": 303610.49,
+        "actual": 263349.88,
+        "error": 0.13
+      },
+      {
+        "decisionId": "previsione:2011-01-26",
+        "predicted": 300450.82,
+        "actual": 240025.43,
+        "error": 0.2
+      },
+      {
+        "decisionId": "previsione:2011-02-02",
+        "predicted": 306743.65,
+        "actual": 250708.18,
+        "error": 0.18
+      },
+      {
+        "decisionId": "previsione:2011-02-09",
+        "predicted": 305925.72,
+        "actual": 282996.35,
+        "error": 0.07
+      },
+      {
+        "decisionId": "previsione:2011-02-16",
+        "predicted": 302573.47,
+        "actual": 267718.27,
+        "error": 0.12
+      },
+      {
+        "decisionId": "previsione:2011-02-23",
+        "predicted": 258960.41,
+        "actual": 265126.64,
+        "error": 0.02
+      },
+      {
+        "decisionId": "previsione:2011-03-02",
+        "predicted": 257697.84,
+        "actual": 272598.1,
+        "error": 0.06
+      },
+      {
+        "decisionId": "previsione:2011-03-09",
+        "predicted": 251940.84,
+        "actual": 289757.91,
+        "error": 0.15
+      },
+      {
+        "decisionId": "previsione:2011-03-16",
+        "predicted": 259216.4,
+        "actual": 365659.61,
+        "error": 0.41
+      }
+    ]
+  },
+  "ricostruzione": [
+    {
+      "riga": "Ricavi ultimi 30 giorni: 683.303,46 GBP (30 giorni prima: 553.888,00 GBP)",
+      "valore": 683303.46,
+      "ricostruito": 683303.46
+    },
+    {
+      "riga": "Rimborsi ultimi 30 giorni: 31.040,46 GBP (30 giorni prima: 27.004,26 GBP)",
+      "valore": 31040.46,
+      "ricostruito": 31040.46
+    },
+    {
+      "riga": "Ricavi netti ultimi 30 giorni: 652.263,00 GBP (30 giorni prima: 526.883,74 GBP)",
+      "valore": 652263,
+      "ricostruito": 652263
+    },
+    {
+      "riga": "Ordini ultimi 30 giorni: 1388 (30 giorni prima: 1186)",
+      "valore": 1388,
+      "ricostruito": 1388
+    },
+    {
+      "riga": "Clienti attivi ultimi 30 giorni: 936 (30 giorni prima: 807)",
+      "valore": 936,
+      "ricostruito": 936
+    },
+    {
+      "riga": "Clienti nuovi ultimi 30 giorni: 433 (30 giorni prima: 409)",
+      "valore": 433,
+      "ricostruito": 433
+    },
+    {
+      "riga": "Valore medio ordine ultimi 30 giorni: 492,29 GBP (30 giorni prima: 467,02 GBP)",
+      "valore": 492.29,
+      "ricostruito": 492.29
+    },
+    {
+      "riga": "fatturato a 30 giorni di 700.000 GBP entro 2011-03-31: oggi 683.303,46 GBP su 30 giorni contro 700000 (98% dell'obiettivo)",
+      "valore": 683303.46,
+      "ricostruito": 683303.46
+    },
+    {
+      "riga": "300 clienti nuovi in 30 giorni entro 2011-03-31: oggi 433 su 30 giorni contro 300 (144% dell'obiettivo)",
+      "valore": 433,
+      "ricostruito": 433
+    }
+  ],
+  "ricostruzioneOk": true,
+  "righeRapporto": 27
+}

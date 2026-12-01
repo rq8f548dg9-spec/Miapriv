@@ -1,0 +1,69 @@
+/**
+ * Affermazioni pubbliche (C5, C7).
+ *
+ * Ogni cosa che l'azienda dice del prodotto è un'affermazione registrata,
+ * con le parole che la riconoscono in un testo e una prova controllabile:
+ * un file del prodotto che contiene un simbolo, un test, una pagina. Un testo
+ * che usa un'affermazione non verificata, o vietata dal mandato, non esce.
+ * È la regola nata da un caso reale: una pagina pubblica descriveva un'AI che
+ * nel codice non c'era.
+ */
+
+import { existsSync, readFileSync } from 'node:fs'
+
+import { Refusal } from './util.mjs'
+
+const FILE = 'affermazioni.json'
+/** Minuscole, senza accenti, spazi compressi: "Intelligenza  Artificiale" e "intelligenza\nartificiale" sono la stessa frase. */
+const lower = s => ` ${String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+
+export function listClaims(ctx) {
+  return ctx.read(FILE, { claims: [] }).claims
+}
+
+export function addClaim(ctx, { id, text, terms, evidence }) {
+  if (!/^[a-z0-9-]{2,40}$/.test(String(id))) throw new Refusal(`id affermazione non valido: ${id}`)
+  if (!text || !Array.isArray(terms) || terms.length === 0) throw new Refusal('affermazione senza testo o parole chiave')
+  if (!evidence || !['file', 'assente'].includes(evidence.kind)) throw new Refusal('prova non valida: { kind: "file", path, contains } oppure { kind: "assente" } per ciò che il prodotto non fa')
+  if (evidence.kind === 'file' && (!evidence.path || typeof evidence.contains !== 'string' || evidence.contains.trim().length < 3)) throw new Refusal('una prova su file richiede il percorso e un testo da cercare (almeno 3 caratteri)')
+  const data = ctx.read(FILE, { claims: [] })
+  data.claims = data.claims.filter(c => c.id !== id)
+  data.claims.push({ id, text, terms, evidence, status: evidence.kind === 'assente' ? 'falsa' : 'da-verificare', checkedOn: null })
+  ctx.write(FILE, data)
+  return data.claims.at(-1)
+}
+
+/** Controlla la prova di ogni affermazione sul prodotto com'è adesso. */
+export function verifyClaims(ctx, { asOf = new Date().toISOString().slice(0, 10) } = {}) {
+  const data = ctx.read(FILE, { claims: [] })
+  const out = {}
+  for (const c of data.claims) {
+    if (c.evidence.kind === 'file') {
+      const ok = existsSync(c.evidence.path) && readFileSync(c.evidence.path, 'utf8').includes(c.evidence.contains)
+      c.status = ok ? 'verificata' : 'falsa'
+    }
+    c.checkedOn = asOf
+    out[c.id] = c.status
+  }
+  ctx.write(FILE, data)
+  return out
+}
+
+/** Le affermazioni che un testo usa, e i problemi che impediscono di pubblicarlo. */
+export function checkText(ctx, text, mandate) {
+  const t = lower(text)
+  const problems = []
+  for (const phrase of mandate?.limits?.forbiddenClaims ?? []) if (lower(phrase).trim() && t.includes(lower(phrase))) problems.push(`affermazione vietata dal mandato: "${phrase}"`)
+  const used = []
+  for (const c of listClaims(ctx)) {
+    if (!c.terms.some(term => t.includes(lower(term)))) continue
+    used.push(c.id)
+    if (c.status !== 'verificata') problems.push(`affermazione "${c.text}" ${c.status === 'falsa' ? 'falsa: il prodotto non lo fa' : 'non ancora verificata sul prodotto'}`)
+  }
+  return { ok: problems.length === 0, problems, claimsUsed: used }
+}
+
+export function claimCounts(ctx) {
+  const claims = listClaims(ctx)
+  return { verified: claims.filter(c => c.status === 'verificata').length, unverified: claims.filter(c => c.status === 'da-verificare').length, false: claims.filter(c => c.status === 'falsa').length }
+}

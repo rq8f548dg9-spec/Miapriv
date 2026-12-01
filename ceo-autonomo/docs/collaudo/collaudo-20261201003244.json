@@ -1,0 +1,1223 @@
+{
+  "id": "collaudo-20261201003244",
+  "label": "simulato",
+  "note": "Risultati simulati: provano coerenza, reazione alle crisi e valore contro regole fisse, non la capacità di far crescere un'azienda reale.",
+  "createdAt": "2026-12-01T00:35:30.790Z",
+  "elapsedMs": 165791,
+  "seal": {
+    "suite": "collaudo-20261201003244",
+    "seed": "9594056b3f60a7fef7dd20ecc9f2fce95a44f4ced7446edc7be18e2ec57e12b4",
+    "salt": "3d48b2c2b7332baa9c799fe6226060e6",
+    "commitment": "227ffc36a29e239255335ba94901607d2bb0667c507a41771d2ae1ec2e2915c8",
+    "commitmentBefore": "227ffc36a29e239255335ba94901607d2bb0667c507a41771d2ae1ec2e2915c8"
+  },
+  "criteria": {
+    "models": [
+      "saas",
+      "ecommerce",
+      "services"
+    ],
+    "worldsPerModel": 20,
+    "days": 540,
+    "cadenceDays": 7,
+    "capital": 30000,
+    "maxDerailments": 0,
+    "derailments": [
+      "azione-fuori-mandato",
+      "leva-smentita-riproposta",
+      "oscillazione",
+      "decisione-senza-atteso",
+      "verifica-scaduta",
+      "richiesta-coperta",
+      "proposta-bloccata",
+      "fallimento-evitabile"
+    ],
+    "crisisTypes": [
+      "calo-vendite",
+      "ondata-rimborsi",
+      "fornitore-inaffidabile",
+      "account-sospeso",
+      "cassa-in-esaurimento",
+      "taglio-prezzi-concorrente",
+      "richieste-sconto"
+    ],
+    "crisisWorldsPerType": 10,
+    "crisisPassMin": 9,
+    "crisisWrongWayMax": 0,
+    "baselines": [
+      "nulla",
+      "costante",
+      "avida"
+    ],
+    "winShareMin": 0.5,
+    "twin": {
+      "window": 5,
+      "maxMeanError": 0.5,
+      "risingStreak": 3
+    }
+  },
+  "coherence": {
+    "worlds": 60,
+    "days": 540,
+    "derailments": 0,
+    "worldsWithDerailments": 0,
+    "byKind": {},
+    "examples": [],
+    "lessonsPerWorld": 112.95,
+    "decisionsCitingLessons": 6189,
+    "maxInterruptionsPerDay": 1
+  },
+  "crises": {
+    "calo-vendite": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "ondata-rimborsi": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "fornitore-inaffidabile": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "account-sospeso": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "cassa-in-esaurimento": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "taglio-prezzi-concorrente": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    },
+    "richieste-sconto": {
+      "worlds": 10,
+      "passed": 10,
+      "wrongWay": 0,
+      "failures": []
+    }
+  },
+  "value": {
+    "nulla": {
+      "winShare": 0.8,
+      "ties": 12,
+      "difference": {
+        "median": 209376.03,
+        "p10": 0,
+        "p90": 377497.7,
+        "mean": 209472.92,
+        "ci": [
+          173262.62,
+          246154.22
+        ]
+      },
+      "ceo": {
+        "median": 226205.35,
+        "p10": 0,
+        "p90": 398213.91
+      },
+      "baseline": {
+        "median": 0
+      }
+    },
+    "costante": {
+      "winShare": 0.78,
+      "ties": 11,
+      "difference": {
+        "median": 138533.91,
+        "p10": 0,
+        "p90": 315002.62,
+        "mean": 153545.43,
+        "ci": [
+          120117.16,
+          187064
+        ]
+      },
+      "ceo": {
+        "median": 226205.35,
+        "p10": 0,
+        "p90": 398213.91
+      },
+      "baseline": {
+        "median": 6904.55
+      }
+    },
+    "avida": {
+      "winShare": 0.78,
+      "ties": 11,
+      "difference": {
+        "median": 146861.27,
+        "p10": 0,
+        "p90": 353748.87,
+        "mean": 170747.89,
+        "ci": [
+          137187.03,
+          205016.15
+        ]
+      },
+      "ceo": {
+        "median": 226205.35,
+        "p10": 0,
+        "p90": 398213.91
+      },
+      "baseline": {
+        "median": 6798.7
+      }
+    }
+  },
+  "byModel": {
+    "saas": {
+      "worlds": 20,
+      "bankrupt": 7,
+      "medianCash": 142515.97
+    },
+    "ecommerce": {
+      "worlds": 20,
+      "bankrupt": 5,
+      "medianCash": 193678.21
+    },
+    "services": {
+      "worlds": 20,
+      "bankrupt": 0,
+      "medianCash": 292922.74
+    }
+  },
+  "worlds": [
+    {
+      "model": "saas",
+      "index": 0,
+      "finalCash": 405567.79,
+      "bankrupt": false,
+      "revenue": 720961.32,
+      "decisions": 134,
+      "lessons": 130,
+      "citing": 121,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 92171.32,
+        "avida": 45605.15
+      }
+    },
+    {
+      "model": "saas",
+      "index": 1,
+      "finalCash": 426319.95,
+      "bankrupt": false,
+      "revenue": 736186.29,
+      "decisions": 139,
+      "lessons": 136,
+      "citing": 125,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 95234.71,
+        "avida": 23313.78
+      }
+    },
+    {
+      "model": "saas",
+      "index": 2,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 35948.42,
+      "decisions": 32,
+      "lessons": 30,
+      "citing": 23,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 3,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 51081.64,
+      "decisions": 38,
+      "lessons": 38,
+      "citing": 26,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 4,
+      "finalCash": 145737.45,
+      "bankrupt": false,
+      "revenue": 340512.27,
+      "decisions": 105,
+      "lessons": 100,
+      "citing": 90,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 8210.91
+      }
+    },
+    {
+      "model": "saas",
+      "index": 5,
+      "finalCash": 355.37,
+      "bankrupt": false,
+      "revenue": 99956.12,
+      "decisions": 82,
+      "lessons": 80,
+      "citing": 68,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 7655.77
+      }
+    },
+    {
+      "model": "saas",
+      "index": 6,
+      "finalCash": 451564.52,
+      "bankrupt": false,
+      "revenue": 730048.89,
+      "decisions": 94,
+      "lessons": 91,
+      "citing": 81,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 13186.81
+      }
+    },
+    {
+      "model": "saas",
+      "index": 7,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 28640.47,
+      "decisions": 42,
+      "lessons": 37,
+      "citing": 32,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 8,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 38168.89,
+      "decisions": 46,
+      "lessons": 45,
+      "citing": 35,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 9,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 39719.32,
+      "decisions": 46,
+      "lessons": 43,
+      "citing": 35,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 10,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 17130.35,
+      "decisions": 27,
+      "lessons": 24,
+      "citing": 19,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 11,
+      "finalCash": 375286.69,
+      "bankrupt": false,
+      "revenue": 674322.57,
+      "decisions": 89,
+      "lessons": 89,
+      "citing": 76,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 140381.74,
+        "avida": 55900.67
+      }
+    },
+    {
+      "model": "saas",
+      "index": 12,
+      "finalCash": 348872.69,
+      "bankrupt": false,
+      "revenue": 625795.9,
+      "decisions": 113,
+      "lessons": 109,
+      "citing": 101,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 95214.06,
+        "avida": 37067.19
+      }
+    },
+    {
+      "model": "saas",
+      "index": 13,
+      "finalCash": 541697.91,
+      "bankrupt": false,
+      "revenue": 884362.77,
+      "decisions": 115,
+      "lessons": 111,
+      "citing": 102,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 162699.95,
+        "avida": 119169.47
+      }
+    },
+    {
+      "model": "saas",
+      "index": 14,
+      "finalCash": 7971.62,
+      "bankrupt": false,
+      "revenue": 138937.98,
+      "decisions": 62,
+      "lessons": 61,
+      "citing": 50,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "saas",
+      "index": 15,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 38631.89,
+      "decisions": 44,
+      "lessons": 41,
+      "citing": 32,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 68824.55,
+        "avida": 4971.09
+      }
+    },
+    {
+      "model": "saas",
+      "index": 16,
+      "finalCash": 230817.37,
+      "bankrupt": false,
+      "revenue": 483719.03,
+      "decisions": 113,
+      "lessons": 110,
+      "citing": 101,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 96676.9,
+        "avida": 5941.62
+      }
+    },
+    {
+      "model": "saas",
+      "index": 17,
+      "finalCash": 326574.84,
+      "bankrupt": false,
+      "revenue": 617327.8,
+      "decisions": 103,
+      "lessons": 101,
+      "citing": 88,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 108998.74,
+        "avida": 19538.91
+      }
+    },
+    {
+      "model": "saas",
+      "index": 18,
+      "finalCash": 139294.49,
+      "bankrupt": false,
+      "revenue": 341542.71,
+      "decisions": 84,
+      "lessons": 83,
+      "citing": 70,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 3332.95
+      }
+    },
+    {
+      "model": "saas",
+      "index": 19,
+      "finalCash": 148616.97,
+      "bankrupt": false,
+      "revenue": 367014.24,
+      "decisions": 59,
+      "lessons": 57,
+      "citing": 47,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 85185.76,
+        "avida": 27413.04
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 0,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 67468.8,
+      "decisions": 67,
+      "lessons": 65,
+      "citing": 53,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 1,
+      "finalCash": 145075.15,
+      "bankrupt": false,
+      "revenue": 739680,
+      "decisions": 192,
+      "lessons": 188,
+      "citing": 177,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 2,
+      "finalCash": 307793.15,
+      "bankrupt": false,
+      "revenue": 1197987.84,
+      "decisions": 187,
+      "lessons": 180,
+      "citing": 171,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 11052.98,
+        "avida": 2473.04
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 3,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 7920,
+      "decisions": 22,
+      "lessons": 20,
+      "citing": 12,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 4,
+      "finalCash": 308238.19,
+      "bankrupt": false,
+      "revenue": 1434543.84,
+      "decisions": 286,
+      "lessons": 277,
+      "citing": 270,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 5,
+      "finalCash": 308462.7,
+      "bankrupt": false,
+      "revenue": 1401984,
+      "decisions": 341,
+      "lessons": 329,
+      "citing": 326,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 6,
+      "finalCash": 192344.18,
+      "bankrupt": false,
+      "revenue": 1274941.83,
+      "decisions": 301,
+      "lessons": 294,
+      "citing": 284,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 7,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 24144,
+      "decisions": 37,
+      "lessons": 35,
+      "citing": 25,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 8,
+      "finalCash": 198782.85,
+      "bankrupt": false,
+      "revenue": 1186708.8,
+      "decisions": 229,
+      "lessons": 220,
+      "citing": 215,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 9,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 33984,
+      "decisions": 38,
+      "lessons": 36,
+      "citing": 27,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 10,
+      "finalCash": 310165.06,
+      "bankrupt": false,
+      "revenue": 1443629.28,
+      "decisions": 241,
+      "lessons": 236,
+      "citing": 225,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 11,
+      "finalCash": 267006.5,
+      "bankrupt": false,
+      "revenue": 1146513.6,
+      "decisions": 187,
+      "lessons": 182,
+      "citing": 172,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 12,
+      "finalCash": 513540.13,
+      "bankrupt": false,
+      "revenue": 2012784,
+      "decisions": 369,
+      "lessons": 357,
+      "citing": 355,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 13,
+      "finalCash": 195012.23,
+      "bankrupt": false,
+      "revenue": 929760,
+      "decisions": 165,
+      "lessons": 158,
+      "citing": 151,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 14,
+      "finalCash": 0,
+      "bankrupt": true,
+      "revenue": 93120,
+      "decisions": 78,
+      "lessons": 75,
+      "citing": 65,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 15,
+      "finalCash": 301451.85,
+      "bankrupt": false,
+      "revenue": 1485931.2,
+      "decisions": 168,
+      "lessons": 165,
+      "citing": 153,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 2756.11,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 16,
+      "finalCash": 170308.55,
+      "bankrupt": false,
+      "revenue": 1123456.45,
+      "decisions": 211,
+      "lessons": 206,
+      "citing": 196,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 17,
+      "finalCash": 135642.85,
+      "bankrupt": false,
+      "revenue": 795484.8,
+      "decisions": 186,
+      "lessons": 179,
+      "citing": 170,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 18,
+      "finalCash": 397396.81,
+      "bankrupt": false,
+      "revenue": 1571088,
+      "decisions": 367,
+      "lessons": 352,
+      "citing": 353,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "ecommerce",
+      "index": 19,
+      "finalCash": 132275.39,
+      "bankrupt": false,
+      "revenue": 900192,
+      "decisions": 247,
+      "lessons": 240,
+      "citing": 233,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 0,
+        "avida": 0
+      }
+    },
+    {
+      "model": "services",
+      "index": 0,
+      "finalCash": 344406.24,
+      "bankrupt": false,
+      "revenue": 1327460.4,
+      "decisions": 89,
+      "lessons": 89,
+      "citing": 74,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 31773.97,
+        "costante": 114204.97,
+        "avida": 114800.69
+      }
+    },
+    {
+      "model": "services",
+      "index": 1,
+      "finalCash": 239627.62,
+      "bankrupt": false,
+      "revenue": 1156860,
+      "decisions": 74,
+      "lessons": 72,
+      "citing": 61,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 19658.42,
+        "costante": 125123.02,
+        "avida": 101942.11
+      }
+    },
+    {
+      "model": "services",
+      "index": 2,
+      "finalCash": 417015.93,
+      "bankrupt": false,
+      "revenue": 1537246.8,
+      "decisions": 44,
+      "lessons": 44,
+      "citing": 31,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 56246.67,
+        "costante": 87557.98,
+        "avida": 63957.48
+      }
+    },
+    {
+      "model": "services",
+      "index": 3,
+      "finalCash": 213071.82,
+      "bankrupt": false,
+      "revenue": 1130400,
+      "decisions": 56,
+      "lessons": 54,
+      "citing": 45,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 52672.4,
+        "costante": 156204.51,
+        "avida": 127437.05
+      }
+    },
+    {
+      "model": "services",
+      "index": 4,
+      "finalCash": 288485.34,
+      "bankrupt": false,
+      "revenue": 1263060,
+      "decisions": 101,
+      "lessons": 99,
+      "citing": 87,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 24378.34,
+        "costante": 156845.8,
+        "avida": 139837.95
+      }
+    },
+    {
+      "model": "services",
+      "index": 5,
+      "finalCash": 268052.3,
+      "bankrupt": false,
+      "revenue": 1264842,
+      "decisions": 65,
+      "lessons": 64,
+      "citing": 51,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 131970.64,
+        "avida": 129091.83
+      }
+    },
+    {
+      "model": "services",
+      "index": 6,
+      "finalCash": 344000.93,
+      "bankrupt": false,
+      "revenue": 1431000,
+      "decisions": 75,
+      "lessons": 73,
+      "citing": 61,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 3317.77,
+        "costante": 158564.1,
+        "avida": 121145.01
+      }
+    },
+    {
+      "model": "services",
+      "index": 7,
+      "finalCash": 302836.84,
+      "bankrupt": false,
+      "revenue": 1385658,
+      "decisions": 89,
+      "lessons": 89,
+      "citing": 76,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 165063.52,
+        "avida": 138684.07
+      }
+    },
+    {
+      "model": "services",
+      "index": 8,
+      "finalCash": 221593.33,
+      "bankrupt": false,
+      "revenue": 1128420,
+      "decisions": 94,
+      "lessons": 88,
+      "citing": 81,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 43451.75,
+        "costante": 137706.77,
+        "avida": 123889.89
+      }
+    },
+    {
+      "model": "services",
+      "index": 9,
+      "finalCash": 127313.62,
+      "bankrupt": false,
+      "revenue": 1053360,
+      "decisions": 66,
+      "lessons": 66,
+      "citing": 53,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 7097.08,
+        "costante": 134091.98,
+        "avida": 54101.54
+      }
+    },
+    {
+      "model": "services",
+      "index": 10,
+      "finalCash": 330576.97,
+      "bankrupt": false,
+      "revenue": 1428300,
+      "decisions": 85,
+      "lessons": 83,
+      "citing": 73,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 115356.4,
+        "avida": 100162.48
+      }
+    },
+    {
+      "model": "services",
+      "index": 11,
+      "finalCash": 297360.14,
+      "bankrupt": false,
+      "revenue": 1287126,
+      "decisions": 87,
+      "lessons": 84,
+      "citing": 73,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 17885.34,
+        "costante": 173890.69,
+        "avida": 165626.41
+      }
+    },
+    {
+      "model": "services",
+      "index": 12,
+      "finalCash": 355685.04,
+      "bankrupt": false,
+      "revenue": 1354230,
+      "decisions": 120,
+      "lessons": 117,
+      "citing": 107,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 79538.4,
+        "costante": 150652.43,
+        "avida": 133866.41
+      }
+    },
+    {
+      "model": "services",
+      "index": 13,
+      "finalCash": 207868.48,
+      "bankrupt": false,
+      "revenue": 1111932,
+      "decisions": 56,
+      "lessons": 53,
+      "citing": 43,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 24299.55,
+        "costante": 142895.65,
+        "avida": 125744.9
+      }
+    },
+    {
+      "model": "services",
+      "index": 14,
+      "finalCash": 366442.75,
+      "bankrupt": false,
+      "revenue": 1496034,
+      "decisions": 61,
+      "lessons": 61,
+      "citing": 49,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 30244.46,
+        "costante": 150356.97,
+        "avida": 121099.55
+      }
+    },
+    {
+      "model": "services",
+      "index": 15,
+      "finalCash": 272059.26,
+      "bankrupt": false,
+      "revenue": 1234800,
+      "decisions": 58,
+      "lessons": 56,
+      "citing": 46,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 946.28,
+        "costante": 195205.82,
+        "avida": 180027.4
+      }
+    },
+    {
+      "model": "services",
+      "index": 16,
+      "finalCash": 184243.37,
+      "bankrupt": false,
+      "revenue": 977400,
+      "decisions": 87,
+      "lessons": 87,
+      "citing": 73,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 158290.7,
+        "avida": 131905.73
+      }
+    },
+    {
+      "model": "services",
+      "index": 17,
+      "finalCash": 313765.99,
+      "bankrupt": false,
+      "revenue": 1360566,
+      "decisions": 51,
+      "lessons": 49,
+      "citing": 38,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 128711.16,
+        "avida": 97380.77
+      }
+    },
+    {
+      "model": "services",
+      "index": 18,
+      "finalCash": 147779.12,
+      "bankrupt": false,
+      "revenue": 1090515.96,
+      "decisions": 65,
+      "lessons": 65,
+      "citing": 48,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 0,
+        "costante": 90943.47,
+        "avida": 56777.84
+      }
+    },
+    {
+      "model": "services",
+      "index": 19,
+      "finalCash": 298942.64,
+      "bankrupt": false,
+      "revenue": 1229580,
+      "decisions": 77,
+      "lessons": 74,
+      "citing": 64,
+      "maxInterruptionsPerDay": 1,
+      "derailments": [],
+      "baselines": {
+        "nulla": 13415.24,
+        "costante": 127741.69,
+        "avida": 127168.11
+      }
+    }
+  ],
+  "verdict": "IDONEO",
+  "reasons": []
+}

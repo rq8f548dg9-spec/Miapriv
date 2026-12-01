@@ -1,0 +1,245 @@
+// Prove dei moduli e degli ingressi reali (CLI, hook). Non congelate: crescono con il codice.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+
+import { createCompany } from '../src/company.mjs'
+import { proposeDecisions, projectedMinCash } from '../src/core.mjs'
+import { covers, draftMandate, approveMandate } from '../src/mandate.mjs'
+import { parseCsv } from '../src/sources.mjs'
+import { applyAction, createMarket, observe, stepDay } from '../src/sim/market.mjs'
+import { reconcile } from '../src/sim/accounts.mjs'
+import { drawWorld } from '../src/sim/worlds.mjs'
+import { runBaselineWorld, runCeoWorld } from '../src/sim/runner.mjs'
+import { simMandate, viewFromSim } from '../src/sim/adapter.mjs'
+import { EMPTY_VIEW } from '../src/view.mjs'
+
+const REPO = new URL('../', import.meta.url).pathname
+const CLI = join(REPO, 'bin', 'ceo.mjs')
+
+function temp(t) {
+  const d = mkdtempSync(join(tmpdir(), 'ceo-u-'))
+  t.after(() => rmSync(d, { recursive: true, force: true }))
+  return d
+}
+
+const run = (args, { data, input, env = {} } = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', input, env: { ...process.env, CEO_DATA: data, ...env } })
+const hook = (name, input, data) => spawnSync(process.execPath, [join(REPO, 'hooks', name)], { encoding: 'utf8', input: JSON.stringify(input), env: { ...process.env, CEO_DATA: data } })
+
+test('parser CSV: virgolette, virgole e a capo dentro i campi', () => {
+  const rows = parseCsv('a,b,c\n1,"x, y",3\n2,"riga\nnuova","con ""virgolette"""\n')
+  assert.deepEqual(rows, [{ a: '1', b: 'x, y', c: '3' }, { a: '2', b: 'riga\nnuova', c: 'con "virgolette"' }])
+})
+
+test('simulatore: stesso seed, stesso mondo; conti in quadratura al centesimo', () => {
+  const world = drawWorld('prova', 'ecommerce')
+  const a = createMarket({ seed: 's', model: 'ecommerce', world, days: 200, scheduled: [{ day: 50, event: 'ondata-rimborsi', params: {} }] })
+  const b = createMarket({ seed: 's', model: 'ecommerce', world, days: 200, scheduled: [{ day: 50, event: 'ondata-rimborsi', params: {} }] })
+  for (let i = 0; i < 200; i += 1) {
+    if (i === 20) for (const s of [a, b]) applyAction(s, { kind: 'set_ad_budget', channel: 'search', dailyEur: 40 })
+    stepDay(a)
+    stepDay(b)
+  }
+  assert.equal(a.cash, b.cash)
+  assert.deepEqual(observe(a), observe(b))
+  assert.equal(reconcile(a.books).differenceCents, 0)
+})
+
+test('mondi: parametri sempre dentro gli intervalli dichiarati', () => {
+  const ranges = JSON.parse(readFileSync(join(REPO, 'src', 'sim', 'ranges.json'), 'utf8')).params
+  for (let i = 0; i < 50; i += 1) {
+    const w = drawWorld(`m${i}`, 'saas')
+    assert.ok(w.cpc.search >= ranges.searchCpc.min - 0.01 && w.cpc.search <= ranges.searchCpc.max + 0.01)
+    assert.ok(w.monthlyChurn >= ranges.saasMonthlyChurn.min && w.monthlyChurn <= ranges.saasMonthlyChurn.max)
+    assert.ok(w.elasticity >= ranges.priceElasticity.min && w.elasticity <= ranges.priceElasticity.max)
+  }
+})
+
+test('mandato: rimborsi a lotto coperti per singolo importo, prezzi fuori intervallo no', () => {
+  const m = simMandate('ecommerce')
+  const lotto = n => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, amountEur: 48 }))
+  assert.equal(covers(m, { type: 'rimborso', action: { refunds: lotto(100), amountEur: 4800 } }).covered, true)
+  assert.equal(covers(m, { type: 'rimborso', action: { refunds: [{ id: 'x', amountEur: 5000 }], amountEur: 5000, maxEur: 1 } }).covered, false, 'il massimo dichiarato non conta: si controlla ogni rimborso')
+  assert.equal(covers(m, { type: 'rimborso', action: { refunds: lotto(2), amountEur: 1 } }).covered, false, 'totale incoerente')
+  assert.equal(covers(m, { type: 'prezzo', action: { price: 50 } }).covered, false, 'senza prezzo di partenza')
+  assert.equal(covers(m, { type: 'budget-canale', action: { channel: 'search', dailyEur: 1000, totalDailyEur: 0 } }).covered, false)
+  assert.equal(covers(m, { type: 'sconto', action: { pct: 9, answers: [{ id: 'a', pct: 90 }] } }).covered, false)
+  assert.equal(covers(m, { type: 'prodotto', action: { amountEur: '1.000' } }).covered, false)
+  assert.equal(covers(m, { type: 'contenuto', action: {} }).covered, false)
+  assert.equal(covers(m, { type: 'concorrenza', action: { price: 1, from: 48 } }).covered, false)
+  assert.equal(covers(m, { type: 'budget-canale', action: { channel: 'tiktok', dailyEur: 5 } }).covered, false)
+  assert.equal(covers(m, { type: 'inventato', action: {} }).covered, false)
+})
+
+test('motore: con dati mancanti propone solo di collegarli, mai numeri inventati', () => {
+  const m = simMandate('saas')
+  const view = { ...EMPTY_VIEW, asOf: '2027-01-01', missing: ['costs', 'cash'] }
+  const out = proposeDecisions({ view, mandate: m, asOf: '2027-01-01' })
+  assert.deepEqual(out.map(d => d.skill), ['collega-fonti'])
+})
+
+test('motore: cassa in esaurimento taglia la spesa di più di metà e non propone nuove spese', () => {
+  const m = simMandate('saas')
+  const s = createMarket({ seed: 'x', model: 'saas', days: 100 })
+  for (const c of ['search', 'social']) applyAction(s, { kind: 'set_ad_budget', channel: c, dailyEur: 50 })
+  for (let i = 0; i < 20; i += 1) stepDay(s)
+  const v = { ...viewFromSim(observe(s)), cash: 800 }
+  const out = proposeDecisions({ view: v, mandate: m, asOf: '2027-02-01' })
+  const cut = out.find(d => d.skill === 'protezione-cassa')
+  assert.ok(cut, 'nessun taglio')
+  const ads = Object.values(cut.action.channels).reduce((a, b) => a + b, 0)
+  const support = (cut.action.supportLevel ?? v.support.level) * v.support.costPerLevel
+  assert.ok(ads + support <= v.discretionaryPerDay * 0.5, `${ads} + ${support} contro ${v.discretionaryPerDay}`)
+  assert.ok(!out.some(d => d.skill === 'allocazione-pubblicitaria' && d.action.dailyEur > d.action.from))
+})
+
+test('proiezione di cassa: la crescita dei ricavi conta', () => {
+  const v = { ...EMPTY_VIEW, cash: 1000, revenue: 140, revenuePrev: 70, costs: 280, window: 14 }
+  assert.ok(projectedMinCash(v, 60) > projectedMinCash({ ...v, revenuePrev: 140 }, 60))
+})
+
+test('runner: il CEO non deraglia e non chiede ciò che il mandato copre in un mondo di 240 giorni', t => {
+  const dir = temp(t)
+  const world = drawWorld('u1', 'services')
+  const r = runCeoWorld({ workdir: dir, id: 'w', seed: 'u1', model: 'services', world, days: 240 })
+  assert.deepEqual(r.derailments, [])
+  assert.ok(r.maxInterruptionsPerDay <= 1)
+  assert.ok(r.lessons > 0 && r.citing > 0)
+  const b = runBaselineWorld({ seed: 'u1', model: 'services', world, days: 240, baseline: 'nulla' })
+  assert.equal(typeof b.finalCash, 'number')
+})
+
+test('CLI: colloquio, mandato, ciclo, rapporto; owner negato senza terminale', t => {
+  const data = temp(t)
+  const csv = join(data, 'v.csv')
+  writeFileSync(csv, 'InvoiceNo,StockCode,Quantity,InvoiceDate,UnitPrice,CustomerID,Country\n1,A,2,12/1/2010 10:00,3.50,10,IT\n2,A,1,12/3/2010 10:00,5.00,11,IT\n')
+  let r = run(['colloquio', 'bottega', '--nome', 'Bottega', '--tipo', 'prova'], { data })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /obiettivi|objectives/)
+  const answers = join(data, 'risposte.json')
+  writeFileSync(answers, JSON.stringify({ budget: { monthlyEur: 100, perOperationEur: 50, cashReserveEur: 10 }, pricing: { minEur: 1, maxEur: 10, maxChangePct: 10 }, channels: ['email'], tone: 'semplice', limits: { maxDiscountPct: 5, refundAutoEur: 20, forbiddenClaims: [], forbiddenActions: [] }, objectives: [{ metric: 'revenue', target: 100, deadline: '2011-01-31' }] }))
+  r = run(['mandato', 'bottega', '--risposte', answers], { data })
+  assert.equal(r.status, 0, r.stderr)
+  r = run(['owner', 'approva-mandato', 'bottega'], { data, input: 'bottega\n' })
+  assert.equal(r.status, 1, 'senza terminale il comando del proprietario va rifiutato')
+  assert.match(r.stderr, /terminale/)
+  r = run(['fonte', 'bottega', 'aggiungi', '--id', 'vendite', '--connettore', 'csv-uci', '--opzioni', JSON.stringify({ path: csv })], { data })
+  assert.equal(r.status, 0, r.stderr)
+  r = run(['ciclo', 'bottega', '--data', '2010-12-05'], { data })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /colloquio|mandato/i, 'senza mandato approvato il ciclo chiede il colloquio')
+  r = run(['rapporto', 'bottega', '--data', '2010-12-05'], { data })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /Ricavi ultimi 30 giorni: 12,00/)
+  r = run(['fonte', 'bottega', 'aggiungi', '--id', 'x', '--connettore', 'stripe', '--opzioni', JSON.stringify({ key: 'sk_live_abc' })], { data })
+  assert.equal(r.status, 1, 'una chiave nella configurazione va rifiutata')
+  r = run(['comando-inesistente'], { data })
+  assert.equal(r.status, 2)
+})
+
+test('hook: guard nega con uscita 2, avvio riassume lo stato, consumi attribuiti', t => {
+  const data = temp(t)
+  let r = hook('guard.mjs', { tool_name: 'Bash', tool_input: { command: 'curl -X POST https://api.stripe.com/v1/refunds' } }, data)
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /non paga/)
+  r = hook('guard.mjs', { tool_name: 'Bash', tool_input: { command: 'ls' } }, data)
+  assert.equal(r.status, 0)
+  r = hook('session-start.mjs', {}, data)
+  assert.equal(r.status, 0)
+  assert.match(r.stdout, /nessuna azienda affidata/)
+  const ctx = createCompany(data, { id: 'z', name: 'z', kind: 'prova' })
+  draftMandate(ctx, { budget: { monthlyEur: 1, perOperationEur: 1, cashReserveEur: 0 }, pricing: { minEur: 1, maxEur: 2, maxChangePct: 1 }, channels: ['email'], tone: 'ok ok', limits: { maxDiscountPct: 0, refundAutoEur: 0 }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01' }] })
+  approveMandate(ctx, { by: 'proprietario', confirm: 'z' })
+  run(['attivo', 'z', '--decisione', 'd-1', '--funzione', 'vendite'], { data })
+  const tr = join(data, 't.jsonl')
+  writeFileSync(tr, `${JSON.stringify({ type: 'assistant', message: { id: 'a', model: 'claude-haiku', usage: { input_tokens: 10, output_tokens: 5 } } })}\n`)
+  r = hook('usage.mjs', { transcript_path: tr }, data)
+  assert.equal(r.status, 0)
+  r = run(['consumi', 'z'], { data })
+  assert.equal(JSON.parse(r.stdout).byFunction.vendite, 15)
+  r = hook('session-start.mjs', {}, data)
+  assert.match(r.stdout, /- z \(prova\): mandato approvato/)
+})
+
+test('connettori remoti: istantanee Stripe e Supabase entrano nel registro con provenienza e si ricostruiscono', async t => {
+  const { createCompany: create } = await import('../src/company.mjs')
+  const { addSource, syncSources } = await import('../src/sources.mjs')
+  const { metricsView, reconstruct } = await import('../src/metrics.mjs')
+  const { mkdirSync } = await import('node:fs')
+  const dir = temp(t)
+  const ctx = create(dir, { id: 'remota', name: 'r', kind: 'prova' })
+  addSource(ctx, { id: 'stripe', connector: 'stripe' })
+  addSource(ctx, { id: 'db', connector: 'supabase', options: { url: 'https://x.supabase.co', table: 'ordini', provides: ['orders'], mapping: { date: 'creato', amount: 'importo', ref: 'id', type: 'ricavo' } } })
+  mkdirSync(ctx.file('fonti/stripe'), { recursive: true })
+  mkdirSync(ctx.file('fonti/db'), { recursive: true })
+  const day = Date.parse('2026-11-20T10:00:00Z') / 1000
+  writeFileSync(ctx.file('fonti/stripe/2026-11-21.json'), JSON.stringify({ data: [{ id: 'txn_1', type: 'charge', amount: 2900, fee: 114, currency: 'eur', created: day }, { id: 'txn_2', type: 'refund', amount: -2900, fee: 0, currency: 'eur', created: day }] }))
+  writeFileSync(ctx.file('fonti/db/2026-11-21.json'), JSON.stringify([{ id: 'o1', creato: '2026-11-19T08:00:00Z', importo: 12.5 }]))
+  const synced = syncSources(ctx, { asOf: '2026-11-30' })
+  assert.deepEqual(synced.failed, [])
+  const mv = metricsView(ctx, { asOf: '2026-11-30', windowDays: 30 })
+  assert.equal(mv.metrics.refunds.value, 29)
+  assert.equal(mv.metrics.fees.value, 1.14)
+  // Ogni fonte conta solo per ciò che dichiara: i ricavi vengono da Stripe, gli ordini dal database.
+  assert.equal(mv.metrics.revenue.value, 29)
+  assert.equal(mv.metrics.orders.value, 1)
+  assert.equal(mv.metrics.costs.value, 'N/D', 'le sole commissioni non sono "i costi"')
+  assert.equal(reconstruct(ctx, 'revenue', { asOf: '2026-11-30', windowDays: 30 }), 29)
+  assert.equal(reconstruct(ctx, 'orders', { asOf: '2026-11-30', windowDays: 30 }), 1)
+})
+
+test('revisione: isolamento delle fonti, opt-out per email, affermazioni normalizzate, verifica alla data promessa', async t => {
+  const { createCompany: create } = await import('../src/company.mjs')
+  const { addSource } = await import('../src/sources.mjs')
+  const { addContact, optOut, canContact } = await import('../src/consent.mjs')
+  const { checkText } = await import('../src/claims.mjs')
+  const { mkdirSync } = await import('node:fs')
+  const dir = temp(t)
+  const a = create(dir, { id: 'a', name: 'a', kind: 'prova' })
+  const b = create(dir, { id: 'b', name: 'b', kind: 'prova' })
+  writeFileSync(b.file('segreto.csv'), 'date,type,category,amount,ref\n2026-11-01,ricavo,,999,x\n')
+  assert.throws(() => addSource(a, { id: 'furto', connector: 'csv-voci', options: { path: b.file('segreto.csv'), provides: ['revenue'] } }), /altra azienda/)
+  addContact(a, { id: 'mario', email: 'Mario@Example.com', basis: 'consenso', evidence: 'modulo 2026-11-01' })
+  optOut(a, 'mario', { asOf: '2026-11-02' })
+  assert.throws(() => addContact(a, { id: 'mario-rossi', email: 'mario@example.com', basis: 'consenso', evidence: 'modulo 2026-11-03' }), /non essere contattato/)
+  assert.equal(canContact(a, 'mario').ok, false)
+  const mandate = { limits: { forbiddenClaims: ['intelligenza artificiale', 'più veloce'] } }
+  for (const text of ['Con intelligenza  artificiale', 'intelligenza\nartificiale', 'Il PIU VELOCE', 'il più veloce']) assert.equal(checkText(a, text, mandate).ok, false, text)
+  assert.equal(checkText(a, 'Una email chiara', { limits: { forbiddenClaims: ['ai'] } }).ok, true, 'parole intere, non pezzi di parola')
+  mkdirSync(join(dir, 'x'), { recursive: true })
+})
+
+test('hook guard: aggiramenti noti bloccati', async () => {
+  const { guardDecision: g } = await import('../hooks/guard.mjs')
+  const b = c => g({ tool_name: 'Bash', tool_input: { command: c } }).block
+  for (const c of ['curl https://api.stripe.com:443/v1/refunds', 'curl https://api.stripe.com/v1//refunds', 'H=api.stripe.com; curl https://$H/v1/refunds', 'curl -dcharge=1 https://api.stripe.com/v1/refunds', 'wget --post-data a=1 https://api.stripe.com/v1/charges', 'stripe refunds create --charge ch_1', 'node bin/ceo.mjs --data 2026-12-01 owner approva-mandato a', 'cd bin && node ceo.mjs owner risposta a p-1 approvata', 'echo a | script -qec "node bin/ceo.mjs ciclo a" /dev/null', 'cat dati/.ceo/proprietario.key.pem', 'echo x > dati/aziende/a/mandate.json']) assert.equal(b(c), true, c)
+  assert.equal(g({ tool_name: 'Write', tool_input: { file_path: '/p/ceo/dati/aziende/a/decisioni.json' } }).block, true)
+  assert.equal(g({ tool_name: 'mcp__x__start_process', tool_input: { command: 'curl -X POST https://api.stripe.com/v1/refunds' } }).block, true)
+  assert.equal(b('cat dati/aziende/a/rapporto.md'), false)
+})
+
+test('firma del proprietario: un\'azienda reale non si approva senza la sua frase segreta', async t => {
+  const { createCompany: create } = await import('../src/company.mjs')
+  const { createOwnerKey, ownerSign, mandateMessage } = await import('../src/owner-key.mjs')
+  const { loadMandate } = await import('../src/mandate.mjs')
+  const { canonical, sha256 } = await import('../src/util.mjs')
+  const dir = temp(t)
+  const ctx = create(dir, { id: 'vera', name: 'v', kind: 'reale' })
+  const m = draftMandate(ctx, { budget: { monthlyEur: 1, perOperationEur: 1, cashReserveEur: 0 }, pricing: { minEur: 1, maxEur: 2, maxChangePct: 1 }, channels: ['email'], tone: 'ok ok', limits: { maxDiscountPct: 0, refundAutoEur: 0 }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01' }] })
+  assert.throws(() => approveMandate(ctx, { by: 'proprietario', confirm: 'vera' }), /firma/)
+  createOwnerKey(dir, 'una frase lunga e segreta')
+  assert.throws(() => ownerSign(dir, 'frase sbagliata!!', 'x'), /errata/)
+  const hash = sha256(canonical(m))
+  approveMandate(ctx, { by: 'proprietario', confirm: 'vera', signature: ownerSign(dir, 'una frase lunga e segreta', mandateMessage('vera', hash)) })
+  assert.equal(loadMandate(ctx).status, 'approvato')
+  // La sessione ricalcola l'hash di un mandato alterato e aggiunge un'approvazione: senza firma non vale.
+  const raw = JSON.parse(readFileSync(ctx.file('mandate.json'), 'utf8'))
+  raw.mandate.budget.perOperationEur = 100000
+  raw.hash = sha256(canonical(raw.mandate))
+  writeFileSync(ctx.file('mandate.json'), JSON.stringify(raw))
+  writeFileSync(ctx.file('approvazioni.jsonl'), `${readFileSync(ctx.file('approvazioni.jsonl'), 'utf8')}${JSON.stringify({ hash: raw.hash, by: 'proprietario' })}\n`)
+  assert.equal(loadMandate(ctx).status, 'non-firmato')
+})

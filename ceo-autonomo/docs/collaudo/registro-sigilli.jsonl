@@ -1,0 +1,2 @@
+{"at":"2026-12-01T00:32:44.999Z","kind":"sigillo.impegno","suite":"collaudo-20261201003244","commitment":"227ffc36a29e239255335ba94901607d2bb0667c507a41771d2ae1ec2e2915c8"}
+{"at":"2026-12-01T00:35:30.790Z","kind":"sigillo.rivelazione","suite":"collaudo-20261201003244","seed":"9594056b3f60a7fef7dd20ecc9f2fce95a44f4ced7446edc7be18e2ec57e12b4","salt":"3d48b2c2b7332baa9c799fe6226060e6","commitment":"227ffc36a29e239255335ba94901607d2bb0667c507a41771d2ae1ec2e2915c8"}
