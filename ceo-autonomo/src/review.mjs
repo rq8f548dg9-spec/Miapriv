@@ -32,8 +32,13 @@ export function listReviews(ctx) {
   return ctx.lines(LOG)
 }
 
-function record(ctx, kind, asOf, data) {
-  const id = `r-${sha256(`${kind}|${asOf}|${JSON.stringify(data)}`).slice(0, 10)}`
+/**
+ * Una revisione ha un id derivato dal contenuto: registrarla due volte non la
+ * duplica. `key` sostituisce data e contenuto quando lo stesso fatto si
+ * ripresenta in giorni diversi (una frase ancora pubblicata sul sito).
+ */
+function record(ctx, kind, asOf, data, key = null) {
+  const id = `r-${sha256(key === null ? `${kind}|${asOf}|${JSON.stringify(data)}` : `${kind}|${key}`).slice(0, 10)}`
   if (listReviews(ctx).some(r => r.id === id)) return id
   ctx.append(LOG, { id, kind, asOf, ...data })
   return id
@@ -119,6 +124,18 @@ export function reviewPublished(ctx, { asOf }) {
     }
   }
   return flags
+}
+
+/**
+ * Sito pubblico: ogni frase segnalata dalla scansione (src/site.mjs) resta
+ * agli atti una sola volta, con l'id della segnalazione come chiave. La data
+ * registrata è quella in cui la frase è stata vista la prima volta.
+ */
+export function reviewSite(ctx, findings, { asOf }) {
+  return findings.map(f => ({
+    finding: f.id,
+    review: record(ctx, 'sito', asOf, { finding: f.id, url: f.url, file: f.file, fileHash: f.fileHash, sentence: f.sentence, findingKind: f.kind, severity: f.severity, claim: f.claim ?? null, reason: f.reason }, f.id),
+  }))
 }
 
 /** Esito del revisore qualitativo (subagente), registrato accanto ai controlli automatici. */

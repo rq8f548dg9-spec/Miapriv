@@ -7,7 +7,7 @@
   "engines": { "node": ">=20" },
   "bin": { "ceo": "bin/ceo.mjs" },
   "scripts": {
-    "test": "node --test test/unita.test.mjs test/connettori.test.mjs test/accettazione/c01-c03.test.mjs test/accettazione/c04-c06.test.mjs test/accettazione/c07-c11.test.mjs",
+    "test": "node --test test/unita.test.mjs test/connettori.test.mjs test/sito.test.mjs test/accettazione/c01-c03.test.mjs test/accettazione/c04-c06.test.mjs test/accettazione/c07-c11.test.mjs",
     "accettazione": "node --test --test-timeout=3600000 test/accettazione/*.test.mjs",
     "collaudo": "node bin/ceo.mjs collaudo"
   }

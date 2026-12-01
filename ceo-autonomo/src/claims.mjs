@@ -28,6 +28,18 @@ export const normalizeText = s => ` ${String(s)
   .trim()} `
 const lower = normalizeText
 
+/** Vero se il testo (già normalizzato) contiene la frase come parole intere. */
+export const containsPhrase = (normalized, phrase) => lower(phrase).trim() !== '' && normalized.includes(lower(phrase))
+
+/**
+ * Le frasi vietate dal mandato e le affermazioni registrate che un testo usa.
+ * Unica regola di riconoscimento, per i testi del CEO e per il sito pubblico.
+ */
+export function matchClaims(text, { claims = [], forbiddenClaims = [] } = {}) {
+  const t = lower(text)
+  return { forbidden: forbiddenClaims.filter(phrase => containsPhrase(t, phrase)), used: claims.filter(c => c.terms.some(term => containsPhrase(t, term))) }
+}
+
 export function listClaims(ctx) {
   return ctx.read(FILE, { claims: [] }).claims
 }
@@ -68,12 +80,10 @@ export function verifyClaims(ctx, { asOf = localDate(), productRoot = null } = {
 
 /** Le affermazioni che un testo usa, e i problemi che impediscono di pubblicarlo. */
 export function checkText(ctx, text, mandate) {
-  const t = lower(text)
-  const problems = []
-  for (const phrase of mandate?.limits?.forbiddenClaims ?? []) if (lower(phrase).trim() && t.includes(lower(phrase))) problems.push(`affermazione vietata dal mandato: "${phrase}"`)
+  const match = matchClaims(text, { claims: listClaims(ctx), forbiddenClaims: mandate?.limits?.forbiddenClaims ?? [] })
+  const problems = match.forbidden.map(phrase => `affermazione vietata dal mandato: "${phrase}"`)
   const used = []
-  for (const c of listClaims(ctx)) {
-    if (!c.terms.some(term => t.includes(lower(term)))) continue
+  for (const c of match.used) {
     used.push(c.id)
     if (c.status !== 'verificata') problems.push(`affermazione "${c.text}" ${c.status === 'falsa' ? 'falsa: il prodotto non lo fa' : 'non ancora verificata sul prodotto'}`)
   }

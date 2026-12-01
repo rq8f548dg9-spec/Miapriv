@@ -26,6 +26,7 @@ import { openTasks } from '../src/metrics.mjs'
 import { batchMarkdown, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../src/owner.mjs'
 import { buildReport } from '../src/report.mjs'
 import { recordReviewNote } from '../src/review.mjs'
+import { addSiteUrl, checkSite, listScans, listSiteUrls, scanSite } from '../src/site.mjs'
 import { addSource, fetchSnapshot, listSources, syncSources } from '../src/sources.mjs'
 import { closeTask } from '../src/tasks.mjs'
 import { calibrateTwin, predict, twinErrors, twinStatus } from '../src/twin.mjs'
@@ -50,6 +51,8 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
   canale <id> elenco                          canali di uscita collegati (mai le chiavi)
   invia <id> [--data D]                       spedisce le voci in uscita, ricontrollando le regole
   affermazioni <id> aggiungi --file F | verifica | elenco
+  sito <id> aggiungi --url U | scansiona [--data D] | analizza | elenco
+                                              pagine pubbliche: istantanee e frasi false, vietate o da verificare
   contatti <id> aggiungi --file F | optout <contatto> | elenco
   attivo <id> [--decisione D] [--funzione F]  a chi attribuire i token da ora
   rapporto <id> [--data D]                    il rapporto (C11)
@@ -283,6 +286,20 @@ async function main() {
         return out(`Chiave creata, impronta ${createOwnerKey(undefined, a)}`)
       }
       throw new Usage('uso: owner chiave | owner approva-mandato <id> | owner risposta <id> <voce> <risposta>')
+    }
+    case 'sito': {
+      const c = ctx()
+      if (sub === 'aggiungi') return out(addSiteUrl(c, need(opts.url, '--url')))
+      if (sub === 'scansiona' || sub === 'analizza') {
+        // scansiona scarica le pagine e salva le istantanee; analizza rilegge solo le istantanee già salvate.
+        const r = sub === 'scansiona' ? await scanSite(c, { asOf }) : { pages: [], ...checkSite(c, { asOf }) }
+        return out({
+          pagine: r.pages.map(p => (p.error ? { url: p.url, errore: p.error } : { url: p.url, istantanea: p.file, hash: p.hash })),
+          segnalazioni: r.findings.map(f => ({ id: f.id, gravita: f.severity, tipo: f.kind, frase: f.sentence, url: f.url, motivo: f.reason })),
+          compiti: [...new Set(r.tasks.filter(t => t.status === 'aperto').map(t => t.id))],
+        })
+      }
+      return out({ urls: listSiteUrls(c), scansioni: listScans(c).slice(-10) })
     }
     case 'aziende':
       return out(listCompanies())
