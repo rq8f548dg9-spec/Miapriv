@@ -441,3 +441,14 @@ test('manomissioni visibili: registro riportato indietro e chiave sostituita fer
   writeFileSync(join(root, '.ceo', 'proprietario.pub.pem'), readFileSync(join(other, '.ceo', 'proprietario.pub.pem')))
   assert.equal(loadMandate(c).status, 'chiave-cambiata')
 })
+
+test('scanner dei segreti: rileva una chiave costruita a runtime, ignora example.com', async () => {
+  const { scanText } = await import('../scripts/scan-secrets.mjs')
+  // La chiave si compone qui, così questo file non contiene nessuna chiave intera.
+  const key = ['sk', 'live', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join('_')
+  const r = scanText(`const k = "${key}"\ncontatto: mario.rossi@example.com\n`, { file: 'prova.mjs' })
+  assert.deepEqual(r.findings.map(f => [f.type, f.line, f.masked]), [['stripe', 1, 'sk_l…']])
+  assert.equal(r.ignored.length, 0)
+  // Il valore trovato non esce mai in chiaro dal risultato serializzato.
+  assert.equal(JSON.stringify(r).includes(key), false)
+})

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Hook pre-commit del repository pubblico (prova D).
+#
+# Respinge il commit se nelle righe aggiunte ci sono chiavi, token, email vere,
+# telefoni o IBAN, se un file sta sotto una cartella dati/ (anche aggiunto con
+# git add -f) o se l'indirizzo di chi committa è un indirizzo vero.
+#
+# Si attiva solo con la configurazione locale del clone, dalla radice:
+#   git config core.hooksPath ceo-autonomo/scripts/hooks
+#
+# Nel dubbio blocca: se la radice non si trova o node manca, l'uscita è
+# diversa da zero e git non crea il commit.
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+exec node ceo-autonomo/scripts/scan-secrets.mjs --staged
