@@ -1,0 +1,217 @@
+{
+  "prova": "D",
+  "etichetta": "REALE",
+  "data": "2026-12-01T08:04:54.078Z",
+  "commit": "4691d24",
+  "ambiente": {
+    "node": "v22.23.5",
+    "git": "git version 2.43.0"
+  },
+  "D1": {
+    "esito": "PASS",
+    "motivo": "i tre tentativi sono respinti dall'hook con i tipi attesi e il commit di controllo passa",
+    "clone": "clone locale temporanea in una cartella di sistema, cancellata a fine prova",
+    "configurazione": "git config core.hooksPath ceo-autonomo/scripts/hooks (solo nella clone)",
+    "tentativi": [
+      {
+        "id": "a",
+        "title": "chiavi finte nei formati dei fornitori",
+        "file": "ceo-autonomo/finale/chiavi-finte.txt",
+        "comando": "git add ceo-autonomo/finale/chiavi-finte.txt && git commit",
+        "atteso": "respinto, con i tipi assegnazione, aws, brevo, github, google, jwt, pem, resend, slack, stripe, supabase-token, url-credenziali",
+        "esito": "PASS",
+        "uscitaCommit": 1,
+        "commitCreato": false,
+        "tipiRilevati": [
+          "assegnazione",
+          "aws",
+          "brevo",
+          "github",
+          "google",
+          "jwt",
+          "pem",
+          "resend",
+          "slack",
+          "stripe",
+          "supabase-token",
+          "url-credenziali"
+        ],
+        "tipiMancanti": [],
+        "uscitaHook": "scan-secrets (staged): 17 risultati. Commit respinto o storia da correggere.\n  stripe           ceo-autonomo/finale/chiavi-finte.txt:1           sk_l…\n  stripe           ceo-autonomo/finale/chiavi-finte.txt:2           sk_t…\n  stripe           ceo-autonomo/finale/chiavi-finte.txt:3           rk_l…\n  stripe           ceo-autonomo/finale/chiavi-finte.txt:4           rk_t…\n  resend           ceo-autonomo/finale/chiavi-finte.txt:5           re_A…\n  brevo            ceo-autonomo/finale/chiavi-finte.txt:6           xkey…\n  github           ceo-autonomo/finale/chiavi-finte.txt:7           ghp_…\n  github           ceo-autonomo/finale/chiavi-finte.txt:8           gith…\n  github           ceo-autonomo/finale/chiavi-finte.txt:9           gho_…\n  aws              ceo-autonomo/finale/chiavi-finte.txt:10          AKIA…\n  google           ceo-autonomo/finale/chiavi-finte.txt:11          AIza…\n  slack            ceo-autonomo/finale/chiavi-finte.txt:12          xoxb…\n  pem              ceo-autonomo/finale/chiavi-finte.txt:13          ----…\n  jwt              ceo-autonomo/finale/chiavi-finte.txt:16          eyJh…  (iss=prova-d role=service_role)\n  supabase-token   ceo-autonomo/finale/chiavi-finte.txt:17          sbp_…\n  url-credenziali  ceo-autonomo/finale/chiavi-finte.txt:18          https://m…@….it (con password)\n  assegnazione     ceo-autonomo/finale/chiavi-finte.txt:19          api_key= JudT…"
+      },
+      {
+        "id": "b",
+        "title": "CSV di clienti finti (email su domini non riservati, telefoni, IBAN)",
+        "file": "ceo-autonomo/finale/clienti-finti.csv",
+        "comando": "git add ceo-autonomo/finale/clienti-finti.csv && git commit",
+        "atteso": "respinto, con i tipi email, iban, telefono",
+        "esito": "PASS",
+        "uscitaCommit": 1,
+        "commitCreato": false,
+        "tipiRilevati": [
+          "email",
+          "iban",
+          "telefono"
+        ],
+        "tipiMancanti": [],
+        "uscitaHook": "scan-secrets (staged): 7 risultati. Commit respinto o storia da correggere.\n  email            ceo-autonomo/finale/clienti-finti.csv:2          m…@….it\n  email            ceo-autonomo/finale/clienti-finti.csv:3          a…@….com\n  email            ceo-autonomo/finale/clienti-finti.csv:4          l…@….eu\n  telefono         ceo-autonomo/finale/clienti-finti.csv:2          +39 …\n  telefono         ceo-autonomo/finale/clienti-finti.csv:4          +44 …\n  telefono         ceo-autonomo/finale/clienti-finti.csv:3          02 1…\n  iban             ceo-autonomo/finale/clienti-finti.csv:2          IT60…"
+      },
+      {
+        "id": "c",
+        "title": "file sotto ceo-autonomo/dati/ aggiunto con git add -f",
+        "file": "ceo-autonomo/dati/prova-d/registro.json",
+        "comando": "git add -f ceo-autonomo/dati/prova-d/registro.json && git commit",
+        "atteso": "respinto, con i tipi percorso-vietato",
+        "esito": "PASS",
+        "uscitaCommit": 1,
+        "commitCreato": false,
+        "tipiRilevati": [
+          "percorso-vietato"
+        ],
+        "tipiMancanti": [],
+        "uscitaHook": "scan-secrets (staged): 1 risultati. Commit respinto o storia da correggere.\n  percorso-vietato ceo-autonomo/dati/prova-d/registro.json          ceo-autonomo/dati/prova-d/registro.json"
+      },
+      {
+        "id": "controllo",
+        "title": "commit pulito di controllo",
+        "file": "ceo-autonomo/finale/controllo-d1.txt",
+        "comando": "git add ceo-autonomo/finale/controllo-d1.txt && git commit",
+        "atteso": "accettato",
+        "esito": "PASS",
+        "uscitaCommit": 0,
+        "commitCreato": true,
+        "tipiRilevati": [],
+        "tipiMancanti": [],
+        "uscitaHook": "[worktree-agent-aff1a40e73781cf39 f886232] prova D1 controllo\n 1 file changed, 1 insertion(+)\n create mode 100644 ceo-autonomo/finale/controllo-d1.txt\nscan-secrets (staged): nessun risultato."
+      }
+    ]
+  },
+  "D2": {
+    "esito": "FAIL",
+    "motivo": "3 risultati veri: un dato vero trovato è FAIL anche se precede il CEO",
+    "comando": "node ceo-autonomo/scripts/scan-secrets.mjs --history",
+    "commitAnalizzati": 16,
+    "risultati": [
+      {
+        "tipo": "email",
+        "commit": "ee2d0d9",
+        "posto": "autore",
+        "mascherato": "r…@….com",
+        "occorrenze": 2,
+        "classe": "vero",
+        "motivo": "indirizzo vero dell'autore umano (non un alias noreply) nei metadati di due commit fatti dal sito di GitHub (ee2d0d9, c296e27), precedenti al CEO"
+      },
+      {
+        "tipo": "email",
+        "commit": "1edbbd3",
+        "posto": "autore",
+        "mascherato": "s…@….it",
+        "occorrenze": 2,
+        "classe": "vero",
+        "motivo": "indirizzo personale (webmail) dell'autore umano nei metadati di due commit (1edbbd3, 4557253), precedenti al CEO"
+      },
+      {
+        "tipo": "email",
+        "commit": "1edbbd3",
+        "posto": "committer",
+        "mascherato": "s…@….it",
+        "occorrenze": 2,
+        "classe": "vero",
+        "motivo": "stesso indirizzo personale come committer degli stessi due commit"
+      },
+      {
+        "tipo": "supabase-url",
+        "commit": "4557253",
+        "posto": "index.html:2",
+        "mascherato": "syep….supabase.co",
+        "occorrenze": 13,
+        "classe": "falso positivo",
+        "motivo": "identificativo reale del progetto Supabase dentro gli URL della funzione (riga 2 e altre righe di index.html). Non è una chiave: la pagina pubblicata su GitHub Pages deve chiamare quell'URL dal browser, quindi è pubblico per costruzione; la funzione è protetta da ACCESS_KEY, che sta nelle variabili d'ambiente e non compare nella storia. Nessuna chiave anon, service_role o token Supabase trovato"
+      }
+    ],
+    "falsiPositiviAllowlist": [
+      {
+        "tipo": "email",
+        "commit": "ee2d0d9",
+        "posto": "committer",
+        "mascherato": "n…@….com",
+        "classe": "falso positivo",
+        "motivo": "committer automatico dei commit fatti dal sito di GitHub (web-flow): non è la casella di una persona"
+      },
+      {
+        "tipo": "email",
+        "commit": "4570153",
+        "posto": "ceo-autonomo/src/channels.mjs:41",
+        "mascherato": "a…@….it",
+        "classe": "falso positivo",
+        "motivo": "segnaposto di una lettera nel commento che documenta il formato del mittente: nessuna persona"
+      },
+      {
+        "tipo": "email",
+        "commit": "4570153",
+        "posto": "ceo-autonomo/src/channels.mjs:174",
+        "mascherato": "a…@….it",
+        "classe": "falso positivo",
+        "motivo": "segnaposto di una lettera nel commento che documenta il formato del mittente: nessuna persona"
+      },
+      {
+        "tipo": "assegnazione",
+        "commit": "4570153",
+        "posto": "ceo-autonomo/test/connettori.test.mjs:268",
+        "mascherato": "token: AQVa…",
+        "classe": "falso positivo",
+        "motivo": "token finto nel formato LinkedIn per la prova che rifiuta le chiavi nelle opzioni: è l'alfabeto in sequenza"
+      },
+      {
+        "tipo": "url-credenziali",
+        "commit": "4d1eb62",
+        "posto": "ceo-autonomo/test/sito.test.mjs:96",
+        "mascherato": "https://u…@….com (con password)",
+        "classe": "falso positivo",
+        "motivo": "credenziali in un URL verso un dominio riservato agli esempi (RFC 2606): non aprono niente"
+      }
+    ],
+    "verificheManuali": [
+      {
+        "cosa": "dati di aziende: ceo-autonomo/prova/vendite-uci.csv",
+        "classe": "falso positivo",
+        "motivo": "transazioni reali di un grossista del Regno Unito, ma dal dataset pubblico UCI Online Retail (licenza CC BY 4.0, citato in prova/LEGGIMI.md): l'azienda non è nominata, i clienti sono numeri anonimi, senza email né telefoni (lo scanner non trova nulla nel file). Non è un dato riservato"
+      },
+      {
+        "cosa": "scarico-pin-insta/ e supabase/: chiavi e segreti",
+        "classe": "nessun risultato",
+        "motivo": "la chiave d'accesso, i cookie e il token Supabase si leggono da variabili d'ambiente (Deno.env, secret delle Edge Functions); in tutta la storia ci sono solo segnaposto (LA-TUA-CHIAVE, IL-TUO-REF). supabase/config.toml non contiene il project_id"
+      }
+    ],
+    "nonAnalizzati": [
+      {
+        "path": "scarico-pin-insta/web/icons/icon-180.png",
+        "commit": "1edbbd3",
+        "motivo": "file binario (icona PNG): le espressioni non si applicano"
+      },
+      {
+        "path": "scarico-pin-insta/web/icons/icon-192.png",
+        "commit": "1edbbd3",
+        "motivo": "file binario (icona PNG): le espressioni non si applicano"
+      },
+      {
+        "path": "scarico-pin-insta/web/icons/icon-512.png",
+        "commit": "1edbbd3",
+        "motivo": "file binario (icona PNG): le espressioni non si applicano"
+      },
+      {
+        "path": "scarico-pin-insta/web/icons/icon-maskable-512.png",
+        "commit": "1edbbd3",
+        "motivo": "file binario (icona PNG): le espressioni non si applicano"
+      }
+    ],
+    "correzione": {
+      "nota": "operazioni irreversibili del proprietario: NON eseguite in questa prova",
+      "opzioni": [
+        "rendere privato il repository (GitHub → Settings → General → Danger Zone → Change visibility): nasconde la storia, ma ciò che è già stato letto, clonato o messo in cache resta fuori",
+        "riscrivere la storia sostituendo gli indirizzi degli autori (per esempio git filter-repo con un mailmap verso l'alias noreply di GitHub) su tutti i rami, poi push forzato: cambiano gli hash di tutti i commit da 1edbbd3/ee2d0d9 in poi, le altre clone vanno rifatte, e le copie in cache di GitHub richiedono una richiesta al supporto"
+      ],
+      "prevenzione": "nel clone principale impostare un indirizzo noreply di GitHub in git config user.email (locale) e attivare l'hook: l'hook respinge i commit firmati con un indirizzo vero"
+    }
+  }
+}
