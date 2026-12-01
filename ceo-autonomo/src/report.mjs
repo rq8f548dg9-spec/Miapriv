@@ -148,7 +148,7 @@ export function buildReport(ctx, { asOf }) {
     lines.push({ section: 'consiglio', kind: 'conteggio', value: verdicts.length, sources: verdicts.length ? verdicts.map(v => `consiglio:${v.decisionId}`) : ['consiglio.jsonl'], text: `Consiglio negli ultimi ${WINDOW} giorni: ${verdicts.length} riunioni, ${n('approvata')} approvate, ${n('respinta')} respinte, ${n('rimandata')} rimandate a te` })
     if (!verdicts.length) lines.at(-1).value = undefined
     const split = verdicts.filter(v => v.dissent?.length).at(-1)
-    if (split) lines.push({ section: 'consiglio', kind: 'testo', sources: [`consiglio:${split.decisionId}`], text: `Disaccordo sull'ultima decisione divisa (${split.type}, ${split.outcome}): ${split.dissent.map(d => `${d.member} era per "${d.vote}" perché ${d.reason}`).join('; ')}` })
+    if (split) lines.push({ section: 'consiglio', kind: 'testo', sources: [`consiglio:${split.decisionId}`], text: `Disaccordo sull'ultima decisione divisa (${split.type}, ${split.outcome}): ${split.dissent.map(d => `${d.member} era per "${d.vote}${d.category ? ` (${d.category})` : ''}" perché ${d.reason}`).join('; ')}` })
     const month = boardUsageByMonth(ctx)[asOf.slice(0, 7)]
     const cap = mandate.consiglio.tettoTokenMese
     const cal = Object.entries(calibration(ctx, listDecisions(ctx))).map(([k, s]) => `${k} ${s.status === 'NOT TESTED' ? `non ancora tarato (${s.verified} voti verificati)` : `${Math.round(s.accuracy * 100)}% giusti${s.status === 'da rivedere' ? ', da rivedere' : ''}`}`).join(', ')
