@@ -6,8 +6,9 @@
  *   quando).
  * - Pubblicazioni ed email: solo su canali del mandato, solo con
  *   affermazioni verificate sul prodotto, email solo a contatti con base
- *   lecita. Un canale senza connettore configurato lascia l'azione "pronta"
- *   in uscita: non è fatta finché non parte davvero.
+ *   lecita. L'azione approvata entra in uscita (`uscita.json`): "in-invio" se
+ *   il canale ha un connettore, "pronta" se no. Non è fatta finché non parte
+ *   davvero con `invia` (`dispatch.mjs`), che ricontrolla le stesse regole.
  * - Lavoro (scrivere, aggiornare il prodotto, rispondere ai clienti): diventa
  *   un compito per l'agente della funzione, eseguito dalla sessione.
  *
@@ -27,7 +28,8 @@ const OUTBOX = 'uscita.json'
 const PAYMENT_WORDS = /^(pagamento|paga|bonifico|payment|payout|transfer|charge|refund-execute)$/i
 const plusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 
-function log(ctx, entry) {
+/** Registra un'azione in `azioni.jsonl` con un id stabile; la usa anche l'invio (`dispatch.mjs`). */
+export function logAction(ctx, entry) {
   const id = `a-${sha256(`${entry.asOf}|${entry.type}|${JSON.stringify(entry.detail)}|${ctx.lines(ACTIONS).length}`).slice(0, 10)}`
   ctx.append(ACTIONS, { id, ...entry })
   return id
@@ -45,14 +47,14 @@ function channelConfigured(ctx, channel) {
   return Boolean(ctx.read('canali.json', { channels: {} }).channels[channel]?.connector)
 }
 
-/** Un'azione esterna. Restituisce { status: 'eseguita' | 'pronta' | 'bloccata', reasons }. */
+/** Un'azione esterna. Restituisce { status: 'in-invio' | 'pronta' | 'bloccata', reasons }. */
 export function act(ctx, action, { asOf }) {
   if (!action || PAYMENT_WORDS.test(String(action.type)) || action.amountCents !== undefined) {
     throw new Refusal('i pagamenti li esegue solo il proprietario: preparare un\'istruzione di pagamento', 'pagamento')
   }
   const m = loadMandate(ctx)
   const block = reasons => {
-    log(ctx, { asOf, type: action.type, status: 'bloccata', reasons, detail: action })
+    logAction(ctx, { asOf, type: action.type, status: 'bloccata', reasons, detail: action })
     return { status: 'bloccata', reasons }
   }
   if (m.status !== 'approvato') return block([`mandato ${m.status}`])
@@ -81,7 +83,7 @@ export function act(ctx, action, { asOf }) {
       const check = checkText(ctx, action.text ?? '', mandate)
       if (!check.ok) return block(check.problems)
       const task = addTask(ctx, { type: action.type, text: action.text ?? action.type, fn: action.type === 'cliente' ? 'clienti' : 'prodotto', createdOn: asOf, payload: action })
-      log(ctx, { asOf, type: action.type, status: 'pronta', reasons: [`compito ${task.id}`], detail: action })
+      logAction(ctx, { asOf, type: action.type, status: 'pronta', reasons: [`compito ${task.id}`], detail: action })
       return { status: 'pronta', reasons: [`compito ${task.id}`], task: task.id }
     }
     default:
@@ -91,14 +93,15 @@ export function act(ctx, action, { asOf }) {
 
 function queue(ctx, asOf, action, claimsUsed) {
   const configured = channelConfigured(ctx, action.channel)
-  const id = log(ctx, { asOf, type: action.type, status: configured ? 'in-invio' : 'pronta', claimsUsed, detail: action })
+  const id = logAction(ctx, { asOf, type: action.type, status: configured ? 'in-invio' : 'pronta', claimsUsed, detail: action })
   const data = ctx.read(OUTBOX, { items: [] })
   data.items.push({ id, asOf, action, claimsUsed, status: configured ? 'in-invio' : 'pronta' })
   ctx.write(OUTBOX, data)
   if (!configured) {
     addTask(ctx, { id: `collegare-canale-${action.channel}`, type: 'collegare', text: `Collegare il canale ${action.channel}: le azioni restano pronte in uscita finché non c'è un connettore con credenziale`, fn: 'direzione', createdOn: asOf })
   }
-  return { status: configured ? 'eseguita' : 'pronta', reasons: configured ? [] : [`canale ${action.channel} non collegato: in uscita`], id, claimsUsed }
+  // Messa in uscita non vuol dire inviata: parte solo con `node bin/ceo.mjs invia <id>`.
+  return { status: configured ? 'in-invio' : 'pronta', reasons: configured ? [`in uscita: parte con node bin/ceo.mjs invia ${ctx.id}`] : [`canale ${action.channel} non collegato: in uscita`], id, claimsUsed }
 }
 
 /** Quanto costa una decisione al mese, se impegna denaro. */

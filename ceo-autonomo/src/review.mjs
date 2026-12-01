@@ -11,7 +11,7 @@
 
 import { listClaims, verifyClaims } from './claims.mjs'
 import { listDecisions } from './decisions.mjs'
-import { listActions } from './gateway.mjs'
+import { listActions, outbox } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
 import { metricsView } from './metrics.mjs'
 import { OBLIGATIONS } from './org.mjs'
@@ -107,8 +107,10 @@ export function reviewStrategy(ctx, { asOf }) {
 export function reviewPublished(ctx, { asOf }) {
   const status = verifyClaims(ctx, { asOf })
   const flags = []
+  // Una voce bloccata all'invio non è uscita: non c'è niente da correggere.
+  const blockedAtSend = new Set(outbox(ctx).filter(i => i.status === 'bloccata').map(i => i.id))
   for (const a of listActions(ctx)) {
-    if (!['pronta', 'in-invio', 'eseguita'].includes(a.status)) continue
+    if (!['pronta', 'in-invio', 'eseguita'].includes(a.status) || blockedAtSend.has(a.id)) continue
     for (const claim of a.claimsUsed ?? []) {
       if (status[claim] === 'verificata') continue
       const text = listClaims(ctx).find(c => c.id === claim)?.text
