@@ -9,7 +9,7 @@
  */
 
 import { listDecisions } from './decisions.mjs'
-import { listActions } from './gateway.mjs'
+import { listActions, outbox } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
 import { readMemory } from './memory.mjs'
 import { metricsView, openTasks } from './metrics.mjs'
@@ -87,8 +87,12 @@ export function buildReport(ctx, { asOf }) {
   for (const d of decisions.slice(-5).reverse()) {
     lines.push({ section: 'fatto', kind: 'testo', sources: [d.id], text: `${d.createdOn} · ${d.type} (${d.functions.join(' + ')}): ${d.rationale.split('. Lezione')[0]} → ${d.status}${d.citedLessons.length ? ' · cita una lezione' : ''}` })
   }
-  const actions = listActions(ctx).filter(a => a.asOf > since && a.asOf <= asOf)
-  if (actions.length) lines.push({ section: 'fatto', kind: 'conteggio', value: actions.length, sources: actions.map(a => a.id), text: `Azioni esterne: ${actions.filter(a => a.status === 'eseguita' || a.status === 'in-invio').length} eseguite, ${actions.filter(a => a.status === 'pronta').length} pronte in uscita, ${actions.filter(a => a.status === 'bloccata').length} bloccate dai controlli` })
+  // Le righe "invio" sono esiti di voci già contate: lo stato di una voce in uscita è quello di uscita.json.
+  const actions = listActions(ctx).filter(a => a.type !== 'invio' && a.asOf > since && a.asOf <= asOf)
+  const sendState = new Map(outbox(ctx).map(i => [i.id, i.status]))
+  const stateOf = a => sendState.get(a.id) ?? a.status
+  const count = (...states) => actions.filter(a => states.includes(stateOf(a))).length
+  if (actions.length) lines.push({ section: 'fatto', kind: 'conteggio', value: actions.length, sources: actions.map(a => a.id), text: `Azioni esterne: ${count('inviata')} inviate, ${count('pronta', 'in-invio')} in uscita da inviare, ${count('in errore')} in errore d'invio, ${count('bloccata')} bloccate dai controlli` })
 
   const memory = readMemory(ctx)
   const lessons = memory.lessons.filter(l => l.createdOn > since && l.createdOn <= asOf)

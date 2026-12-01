@@ -14,9 +14,11 @@ import { createInterface } from 'node:readline/promises'
 
 import { addClaim, listClaims, verifyClaims } from '../src/claims.mjs'
 import { createCompany, dataRoot, listCompanies, openCompany } from '../src/company.mjs'
+import { connectChannel, listChannels } from '../src/channels.mjs'
 import { addContact, listContacts, optOut } from '../src/consent.mjs'
 import { cycleState, resumeSummary, runCycle } from '../src/cycle.mjs'
 import { getDecision, listDecisions, recordDecision } from '../src/decisions.mjs'
+import { sendOutbox } from '../src/dispatch.mjs'
 import { act, executeDecision } from '../src/gateway.mjs'
 import { approveMandate, draftMandate, INTERVIEW, loadMandate } from '../src/mandate.mjs'
 import { readMemory } from '../src/memory.mjs'
@@ -44,6 +46,9 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
   compito <id> fatto <compito> --esito "..."  chiude un compito
   decidi <id> --file <decisione.json>         registra ed esegue una decisione della sessione
   agisci <id> --file <azione.json>            azione esterna tramite il gateway (pubblica, email, ...)
+  canale <id> collega --canale C --connettore resend|brevo|linkedin [--opzioni JSON]
+  canale <id> elenco                          canali di uscita collegati (mai le chiavi)
+  invia <id> [--data D]                       spedisce le voci in uscita, ricontrollando le regole
   affermazioni <id> aggiungi --file F | verifica | elenco
   contatti <id> aggiungi --file F | optout <contatto> | elenco
   attivo <id> [--decisione D] [--funzione F]  a chi attribuire i token da ora
@@ -190,6 +195,13 @@ async function main() {
     }
     case 'agisci':
       return out(act(ctx(), readJsonFile(need(opts.file, '--file')), { asOf }))
+    case 'canale': {
+      const c = ctx()
+      if (sub === 'collega') return out(connectChannel(c, { channel: need(opts.canale, '--canale'), connector: need(opts.connettore, '--connettore'), options: opts.opzioni ? JSON.parse(opts.opzioni) : {} }))
+      return out(listChannels(c))
+    }
+    case 'invia':
+      return out(await sendOutbox(ctx(), { asOf }))
     case 'affermazioni': {
       const c = ctx()
       if (sub === 'aggiungi') return out(addClaim(c, readJsonFile(need(opts.file, '--file'))))
