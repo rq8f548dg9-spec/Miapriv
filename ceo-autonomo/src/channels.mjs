@@ -87,6 +87,23 @@ async function post(url, { headers, body, platform }) {
 const base = (config, official) => config.baseUrl ?? official
 
 /**
+ * Disiscrizione in ogni email (RFC 2369 e RFC 8058): l'intestazione
+ * List-Unsubscribe con l'indirizzo del mittente (risposta con oggetto
+ * "disiscrivimi") e, se l'azienda ha una pagina che accetta la richiesta in
+ * un clic, anche List-Unsubscribe-Post. Lo stesso modo è scritto in fondo al
+ * testo, per chi legge senza un client che mostri il pulsante.
+ */
+export function unsubscribe(config) {
+  const sender = parseSender(config.from)
+  const mailto = `mailto:${sender.email}?subject=disiscrivimi`
+  const url = config.unsubscribeUrl ?? null
+  const headers = { 'List-Unsubscribe': [url, mailto].filter(Boolean).map(u => `<${u}>`).join(', ') }
+  if (url) headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
+  const footer = `\n\n--\nPer non ricevere più email: ${url ? `${url} oppure ` : ''}rispondi a ${sender.email} con oggetto "disiscrivimi".`
+  return { headers, footer }
+}
+
+/**
  * I connettori. `send` riceve il messaggio già controllato e restituisce
  * l'id esterno; non conosce regole né stato. `idempotent` dice se la
  * piattaforma riconosce un invio ripetuto (chiave di idempotenza): solo
@@ -98,14 +115,14 @@ export const CHANNEL_CONNECTORS = {
   // Idempotency-Key: stessa chiave e stesso corpo entro 24 ore → nessun secondo invio (massimo 256 caratteri).
   resend: {
     channel: 'email',
-    options: { from: 'required', credential: 'optional', baseUrl: 'optional' },
+    options: { from: 'required', credential: 'optional', unsubscribeUrl: 'optional', baseUrl: 'optional' },
     defaultCredential: 'EMAIL',
     idempotent: true,
     async send(config, key, message) {
       const { json } = await post(`${base(config, 'https://api.resend.com')}/emails`, {
         platform: 'Resend',
         headers: { Authorization: `Bearer ${key}`, 'Idempotency-Key': message.idempotencyKey },
-        body: { from: config.from, to: [message.to], subject: message.subject, text: message.text },
+        body: { from: config.from, to: [message.to], subject: message.subject, text: `${message.text}${unsubscribe(config).footer}`, headers: unsubscribe(config).headers },
       })
       return json?.id ?? null
     },
@@ -115,7 +132,7 @@ export const CHANNEL_CONNECTORS = {
   // Nessuna chiave di idempotenza documentata.
   brevo: {
     channel: 'email',
-    options: { from: 'required', credential: 'optional', baseUrl: 'optional' },
+    options: { from: 'required', credential: 'optional', unsubscribeUrl: 'optional', baseUrl: 'optional' },
     defaultCredential: 'EMAIL',
     idempotent: false,
     async send(config, key, message) {
@@ -123,7 +140,7 @@ export const CHANNEL_CONNECTORS = {
       const { json } = await post(`${base(config, 'https://api.brevo.com')}/v3/smtp/email`, {
         platform: 'Brevo',
         headers: { 'api-key': key, Accept: 'application/json' },
-        body: { sender: sender.name ? sender : { email: sender.email }, to: [{ email: message.to }], subject: message.subject, textContent: message.text },
+        body: { sender: sender.name ? sender : { email: sender.email }, to: [{ email: message.to }], subject: message.subject, textContent: `${message.text}${unsubscribe(config).footer}`, headers: unsubscribe(config).headers },
       })
       return json?.messageId ?? null
     },
@@ -175,6 +192,7 @@ export function configProblems(channel, config) {
   if (config.author !== undefined && !LINKEDIN_AUTHOR.test(String(config.author))) problems.push('autore LinkedIn non valido: urn:li:person:... oppure urn:li:organization:...')
   if (config.credential !== undefined && (!CREDENTIAL_NAME.test(String(config.credential)) || String(config.credential).includes('__'))) problems.push(`nome di credenziale non valido: ${config.credential} (solo il nome, es. EMAIL)`)
   if (config.version !== undefined && !/^20\d{4}$/.test(String(config.version))) problems.push('versione LinkedIn non valida: AAAAMM')
+  if (config.unsubscribeUrl !== undefined && !/^https:\/\/[^\s<>]+$/.test(String(config.unsubscribeUrl))) problems.push('unsubscribeUrl: serve un indirizzo https:// della pagina di disiscrizione')
   if (config.baseUrl !== undefined && !LOOPBACK.test(String(config.baseUrl))) problems.push('baseUrl ammesso solo verso un server locale di prova (http://127.0.0.1:porta)')
   return problems
 }

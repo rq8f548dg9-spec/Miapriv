@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { promisify } from 'node:util'
 
-import { connectChannel, escapeLittleText, listChannels } from '../src/channels.mjs'
+import { connectChannel, escapeLittleText, listChannels, unsubscribe } from '../src/channels.mjs'
 import { addClaim, verifyClaims } from '../src/claims.mjs'
 import { createCompany } from '../src/company.mjs'
 import { addContact, optOut } from '../src/consent.mjs'
@@ -88,7 +88,9 @@ test('email con Resend: inviata una volta, indirizzo dal registro, id esterno e 
   assert.equal(r.url, '/emails')
   assert.equal(r.headers.authorization, `Bearer ${KEY}`)
   assert.equal(r.headers['idempotency-key'], `ceo-negozio-${queued.id}-c1`)
-  assert.deepEqual(r.body, { from: 'Negozio <ciao@negozio.example>', to: ['uno@example.com'], subject: 'Novità', text: 'Ciao, scrivi pure a altro@example.com per domande.' })
+  // Ogni email porta la disiscrizione: intestazione List-Unsubscribe e la stessa via in fondo al testo.
+  const unsub = unsubscribe({ from: 'Negozio <ciao@negozio.example>' })
+  assert.deepEqual(r.body, { from: 'Negozio <ciao@negozio.example>', to: ['uno@example.com'], subject: 'Novità', text: `Ciao, scrivi pure a altro@example.com per domande.${unsub.footer}`, headers: { 'List-Unsubscribe': '<mailto:ciao@negozio.example?subject=disiscrivimi>' } })
   const sent = item(ctx, queued.id)
   assert.equal(sent.status, 'inviata')
   assert.equal(sent.externalId, 'em_123')
@@ -121,7 +123,7 @@ test('email con Brevo: intestazione api-key, mittente separato, una email per de
   assert.equal(requests.length, 2)
   assert.equal(requests[0].url, '/v3/smtp/email')
   assert.equal(requests[0].headers['api-key'], KEY)
-  assert.deepEqual(requests[0].body, { sender: { name: 'Negozio', email: 'ciao@negozio.example' }, to: [{ email: 'uno@example.com' }], subject: 'Novità', textContent: 'Ciao, ecco le novità del mese.' })
+  assert.deepEqual(requests[0].body, { sender: { name: 'Negozio', email: 'ciao@negozio.example' }, to: [{ email: 'uno@example.com' }], subject: 'Novità', textContent: `Ciao, ecco le novità del mese.${unsubscribe({ from: 'Negozio <ciao@negozio.example>' }).footer}`, headers: { 'List-Unsubscribe': '<mailto:ciao@negozio.example?subject=disiscrivimi>' } })
   assert.deepEqual(requests[1].body.to, [{ email: 'due@example.com' }])
   assert.deepEqual(item(ctx, queued.id).externalIds, ['<msg-1@relay.example>', '<msg-2@relay.example>'])
 })
@@ -301,4 +303,15 @@ test('CLI: canale collega, invia; con un mandato alterato non parte niente', asy
   writeFileSync(ctx.file('mandate.json'), JSON.stringify(raw))
   await assert.rejects(run(process.execPath, [CLI, 'invia', 'negozio', '--data', asOf], { env: { ...env, CEO_NEGOZIO__EMAIL: KEY } }), e => e.code === 1 && /mandato alterato/.test(e.stderr))
   assert.equal(requests.length, 1)
+})
+
+test('disiscrizione: con una pagina https anche il clic singolo (RFC 8058); senza https la pagina è rifiutata', () => {
+  const u = unsubscribe({ from: 'Negozio <ciao@negozio.example>', unsubscribeUrl: 'https://negozio.example/disiscrivi' })
+  assert.equal(u.headers['List-Unsubscribe'], '<https://negozio.example/disiscrivi>, <mailto:ciao@negozio.example?subject=disiscrivimi>')
+  assert.equal(u.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
+  assert.match(u.footer, /disiscrivimi/)
+  const root = mkdtempSync(join(tmpdir(), 'ceo-unsub-'))
+  const c = createCompany(root, { id: 'unsub', name: 'U', kind: 'prova' })
+  assert.throws(() => connectChannel(c, { channel: 'email', connector: 'resend', options: { from: 'a@negozio.example', unsubscribeUrl: 'http://negozio.example/x' } }), /https/)
+  rmSync(root, { recursive: true, force: true })
 })
