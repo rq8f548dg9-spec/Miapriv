@@ -16,6 +16,7 @@ import { learn, readMemory } from './memory.mjs'
 import { addDays, CORE_METRICS, metricsView } from './metrics.mjs'
 import { addOwnerItem, ownerApproved, ownerItems } from './owner.mjs'
 import { ownerFingerprint } from './owner-key.mjs'
+import { tamperWarning, keyStatus } from './tamper.mjs'
 import { buildReport } from './report.mjs'
 import { simMetric, simView } from './simview.mjs'
 import { readReviewState, reviewPublished, reviewStrategy } from './review.mjs'
@@ -189,6 +190,8 @@ export function resumeSummary(root) {
   if (!ids.length) return 'CEO autonomo: nessuna azienda affidata. Quando il proprietario ne affida una, il primo atto è il colloquio per il mandato (node bin/ceo.mjs colloquio <id>).'
   const key = ownerFingerprint(root)
   const lines = [`CEO autonomo — dati in ${dataRoot(root)}`, key ? `Chiave di firma del proprietario: impronta ${key}.` : 'Nessuna chiave di firma del proprietario: la crea solo lui, dal suo terminale (node bin/ceo.mjs owner chiave).']
+  const warning = tamperWarning(keyStatus(root))
+  if (warning) lines.push(warning)
   for (const id of ids) {
     const ctx = openCompany(root, id)
     const st = cycleState(ctx)
@@ -200,7 +203,7 @@ export function resumeSummary(root) {
     const open = listTasks(ctx).filter(t => t.status === 'aperto').length
     // Un'azienda di prova vive su dati storici: il ciclo va lanciato con la data dei dati, non con oggi.
     const hint = ctx.kind === 'prova' ? ` Dati storici: usare --data (dopo ${st.completed.at(-1) ?? 'la prima data dei dati'}).` : ''
-    lines.push(`- ${id} (${ctx.kind}): mandato ${m.status}; ${where}; decisioni da verificare ${due}; compiti aperti ${open}; voci per il proprietario aperte ${waiting}.${hint}`)
+    lines.push(`- ${id} (${ctx.kind}): mandato ${m.status}${m.reason ? ` — ${m.reason}` : ''}; ${where}; decisioni da verificare ${due}; compiti aperti ${open}; voci per il proprietario aperte ${waiting}.${hint}`)
   }
   lines.push(`Prossimo passo: per ogni azienda (${ids.join(', ')}) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti aperti con node bin/ceo.mjs compiti <id>.`)
   return lines.join('\n')

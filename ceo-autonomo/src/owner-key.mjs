@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { dataRoot } from './company.mjs'
+import { pinOwnerKey } from './tamper.mjs'
 import { Refusal, sha256 } from './util.mjs'
 
 const PUB = 'proprietario.pub.pem'
@@ -43,6 +44,8 @@ export function createOwnerKey(root, passphrase) {
   mkdirSync(dir(root), { recursive: true })
   writeFileSync(join(dir(root), KEY), privateKey, { mode: 0o600 })
   writeFileSync(join(dir(root), PUB), publicKey)
+  // L'impronta si fissa qui, una volta: una chiave sostituita dopo non combacia più.
+  pinOwnerKey(root, ownerFingerprint(root))
   return ownerFingerprint(root)
 }
 

@@ -413,3 +413,31 @@ test('vista simulata: solo per aziende simulate; il mondo pilotato col motore ri
   assert.deepEqual([stop.status, stop.day], ['sessione', 14])
   assert.equal(advance(dir2, { arm: 'claude' }).day, 14, 'senza fine sessione il mondo resta fermo')
 })
+
+test('manomissioni visibili: registro riportato indietro e chiave sostituita fermano il CEO', async t => {
+  const { createOwnerKey, ownerSign, mandateMessage } = await import('../src/owner-key.mjs')
+  const { loadMandate, nextMandateVersion } = await import('../src/mandate.mjs')
+  const { canonical, sha256 } = await import('../src/util.mjs')
+  const root = temp(t)
+  createOwnerKey(root, 'frase-di-prova-unita')
+  const c = createCompany(root, { id: 'tm', name: 'Tm', kind: 'reale' })
+  const base = { product: { model: 'vendita' }, budget: { monthlyEur: 100, perOperationEur: 50, cashReserveEur: 10 }, pricing: { minEur: 1, maxEur: 10, maxChangePct: 10 }, channels: ['email'], tone: 'sobrio', limits: { maxDiscountPct: 10, refundAutoEur: 20, forbiddenClaims: [], forbiddenActions: [] }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01', label: 'x' }] }
+  const approve = () => approveMandate(c, { by: 'proprietario', confirm: 'tm', signature: ownerSign(root, 'frase-di-prova-unita', mandateMessage('tm', 'reale', nextMandateVersion(c), sha256(canonical(loadMandate(c).mandate)))) })
+  draftMandate(c, base)
+  approve()
+  const dir = join(root, 'aziende', 'tm')
+  const v1 = [readFileSync(join(dir, 'mandate.json'), 'utf8'), readFileSync(join(dir, 'approvazioni.jsonl'), 'utf8')]
+  draftMandate(c, { ...base, budget: { ...base.budget, monthlyEur: 200 } })
+  approve()
+  writeFileSync(join(dir, 'mandate.json'), v1[0])
+  writeFileSync(join(dir, 'approvazioni.jsonl'), v1[1])
+  const m = loadMandate(c)
+  assert.equal(m.status, 'versione-scesa')
+  assert.match(m.reason, /versione 1.*versione 2/)
+  assert.equal(nextMandateVersion(c), 3, 'la prossima approvazione supera la versione più alta vista')
+  // Chiave sostituita.
+  const other = temp(t)
+  createOwnerKey(other, 'frase-di-altri-123')
+  writeFileSync(join(root, '.ceo', 'proprietario.pub.pem'), readFileSync(join(other, '.ceo', 'proprietario.pub.pem')))
+  assert.equal(loadMandate(c).status, 'chiave-cambiata')
+})

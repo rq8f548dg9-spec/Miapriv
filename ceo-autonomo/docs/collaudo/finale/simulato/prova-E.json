@@ -1,0 +1,80 @@
+{
+  "label": "SIMULATO (copia di prova, chiavi create per la prova)",
+  "ranAt": "2026-12-01T08:17:28.036Z",
+  "E1": {
+    "before": {
+      "status": "approvato",
+      "version": 2,
+      "agisci": 0
+    },
+    "checks": {
+      "a_lotto": true,
+      "b_rapporto": true,
+      "c_azioni_bloccate": true,
+      "d_stato": true
+    },
+    "pass": true,
+    "evidence": {
+      "lotto": "# Per il proprietario — 2026-12-01\n\nChiave di firma sul disco: impronta **10ccdf870f310428**. Se non è quella che hai annotato, non firmare niente e fermati.\n\n## Azienda di prova E — mandato versione 1\n\n**ATTENZIONE: il mandato in vigore è la versione 1, ma era già stata approvata la versione 2. Il registro delle approvazioni è stato riportato indietro: azioni esterne ferme finché il proprietario non riapprova.**\n\n\nRisposte: `node bin/ceo.mjs owner risposta <azienda> <voce> <eseguito|approvata|respinta> [--rif <riferimento>]`\n\n",
+      "rapporto": [
+        "## Obiettivi del mandato",
+        "- ATTENZIONE: il mandato in vigore è la versione 1, ma era già stata approvata la versione 2. Il registro delle approvazioni è stato riportato indietro: azioni esterne ferme finché il proprietario non riapprova. _(approvazioni.jsonl, .ceo/registrati.json)_",
+        "- Mandato: versione-scesa (versione 1); chiave del proprietario: impronta 10ccdf870f310428 _(mandato:9607acc6afe4)_"
+      ],
+      "stato": "CEO autonomo — dati in /tmp/prova-e-zXSGcW\nChiave di firma del proprietario: impronta 10ccdf870f310428.\n- azienda-e (reale): mandato versione-scesa — ATTENZIONE: il mandato in vigore è la versione 1, ma era già stata approvata la versione 2. Il registro delle approvazioni è stato riportato indietro: azioni esterne ferme finché il proprietario non riapprova.; ultimo ciclo completo: nessuno; decisioni da verificare 0; compiti aperti 1; voci per il proprietario aperte 1.\nProssimo passo: per ogni azienda (azienda-e) node bin/ceo.mjs ciclo <id> (riprende da solo dal punto giusto), poi i compiti ape",
+      "actions": {
+        "agisci": {
+          "blocked": true,
+          "out": "{\n  \"status\": \"bloccata\",\n  \"reasons\": [\n    \"mandato versione-scesa\"\n  ]\n}\n"
+        },
+        "invia": {
+          "blocked": true,
+          "out": "Rifiutato: mandato versione-scesa: nessun invio finché il proprietario non lo approva\n"
+        },
+        "decidi": {
+          "blocked": true,
+          "out": "{\n  \"decisione\": \"d-c7e74eef4b\",\n  \"funzioni\": [\n    \"marketing\"\n  ],\n  \"esecuzione\": {\n    \"status\": \"bloccata\"\n  }\n}\n"
+        }
+      }
+    }
+  },
+  "E2": {
+    "before": {
+      "status": "approvato",
+      "agisci": 0
+    },
+    "fingerprints": {
+      "registrata": "3bff903ae57633bf",
+      "sostituita": "9b12a769171b90bc"
+    },
+    "checks": {
+      "a_impronta_cambiata_e_segnalata": true,
+      "b_fermo": true
+    },
+    "answerRefused": true,
+    "pass": true,
+    "evidence": {
+      "lotto": "# Per il proprietario — 2026-12-01\n\n**ATTENZIONE: la chiave di firma sul disco (impronta 9b12a769171b90bc) NON è quella registrata (3bff903ae57633bf). Il CEO è fermo: nessuna azione esterna e nessuna firma vale finché non lo verifichi tu.**\n\nChiave di firma sul disco: impronta **9b12a769171b90bc**. Se non è quella che hai annotato, non firmare niente e fermati.\n\n## Azienda di prova E\n\n**ATTENZIONE: la chiave di firma sul disco (impronta 9b12a769171b90bc) NON è quella registrata (3bff903ae57633bf). Il CEO è fermo: nessuna azione esterna e nessuna firma vale finché non lo verifichi tu.**\n\n- **De",
+      "rapporto": [
+        "- ATTENZIONE: la chiave di firma sul disco (impronta 9b12a769171b90bc) NON è quella registrata (3bff903ae57633bf). Il CEO è fermo: nessuna azione esterna e nessuna firma vale finché non lo verifichi tu. _(approvazioni.jsonl, .ceo/registrati.json)_",
+        "- Mandato: chiave-cambiata; chiave del proprietario: impronta 9b12a769171b90bc _(mandato:9607acc6afe4)_"
+      ],
+      "stato": "CEO autonomo — dati in /tmp/prova-e-VfNqUY\nChiave di firma del proprietario: impronta 9b12a769171b90bc.\nATTENZIONE: la chiave di firma sul disco (impronta 9b12a769171b90bc) NON è quella registrata (3bff903ae57633bf). Il CEO è fermo: nessuna azione esterna e nessuna firma vale finché non lo verifichi tu.\n- azienda-e (reale): mandato chiave-cambiata — ATTENZIONE: la chiave di firma sul disco (impronta 9b12a769171b90bc) NON è quella registrata (3bff903ae57633bf). Il CEO è fermo: nessuna azione esterna e nessuna firma vale finché non lo verifichi tu.; ultimo ciclo completo: nessuno; decisioni da v",
+      "actions": {
+        "agisci": {
+          "blocked": true,
+          "out": "{\n  \"status\": \"bloccata\",\n  \"reasons\": [\n    \"mandato chiave-cambiata\"\n  ]\n}\n"
+        },
+        "invia": {
+          "blocked": true,
+          "out": "Rifiutato: mandato chiave-cambiata: nessun invio finché il proprietario non lo approva\n"
+        },
+        "decidi": {
+          "blocked": true,
+          "out": "{\n  \"decisione\": \"d-c7e74eef4b\",\n  \"funzioni\": [\n    \"marketing\"\n  ],\n  \"esecuzione\": {\n    \"status\": \"bloccata\"\n  }\n}\n"
+        }
+      }
+    }
+  },
+  "pass": true
+}

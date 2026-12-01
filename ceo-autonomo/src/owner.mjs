@@ -16,6 +16,7 @@ import { dataRoot, listCompanies, openCompany } from './company.mjs'
 import { recordEntry } from './ledger.mjs'
 import { covers, loadMandate, needsSignature } from './mandate.mjs'
 import { answerMessage, itemContent, ownerFingerprint, ownerVerify } from './owner-key.mjs'
+import { keyStatus, keyStops, tamperWarning } from './tamper.mjs'
 import { localDate, readJson, Refusal, sha256, writeJson, writeText } from './util.mjs'
 
 const FILE = 'proprietario.json'
@@ -108,20 +109,23 @@ export function dailyBrief(root, { asOf = today() } = {}) {
     const ctx = openCompany(root, id)
     const items = ownerItems(ctx)
     const due = items.filter(i => i.status === 'in-coda' && i.createdOn <= asOf)
-    if (!due.length) continue
+    const m = loadMandate(ctx)
+    // Una manomissione (mandato riportato indietro, chiave cambiata) va nel lotto anche senza altre voci.
+    if (!due.length && !m.reason) continue
     for (const i of due) Object.assign(i, { status: 'consegnata', batchDay: asOf })
     save(ctx, items)
-    sections.push({ company: id, name: ctx.name, mandateVersion: loadMandate(ctx).version ?? null, items: due.map(i => ({ ...i })) })
+    sections.push({ company: id, name: ctx.name, mandateVersion: m.version ?? null, mandateStatus: m.status, mandateNote: m.reason ?? null, items: due.map(i => ({ ...i })) })
   }
-  if (!sections.length) return { batch: null, new: false }
+  const keyWarning = tamperWarning(keyStatus(root))
+  if (!sections.length && !keyWarning) return { batch: null, new: false }
   // Le voci già consegnate e senza risposta tornano come promemoria, nello stesso momento della giornata.
   for (const section of sections) {
     const open = ownerItems(openCompany(root, section.company)).filter(i => i.status === 'consegnata' && i.batchDay < asOf && i.kind !== 'allerta')
     if (open.length) section.reminders = open.map(i => ({ id: i.id, kind: i.kind, what: i.what ?? i.text ?? i.decision?.type, since: i.batchDay }))
   }
-  const batch = { day: asOf, deliveredAt: new Date().toISOString(), sections, ownerKey: ownerFingerprint(root) }
-  // Nel registro dei lotti solo gli id: il contenuto vive nelle voci di ciascuna azienda.
-  data.batches.push({ day: asOf, deliveredAt: batch.deliveredAt, sections: sections.map(s => ({ company: s.company, name: s.name, itemIds: s.items.map(i => i.id) })) })
+  const batch = { day: asOf, deliveredAt: new Date().toISOString(), sections, ownerKey: ownerFingerprint(root), keyWarning }
+  // Nel registro dei lotti solo gli id, più la versione del mandato: un registro riportato indietro si vede contro i lotti già consegnati.
+  data.batches.push({ day: asOf, deliveredAt: batch.deliveredAt, ownerKey: batch.ownerKey, sections: sections.map(s => ({ company: s.company, name: s.name, mandateVersion: s.mandateVersion, itemIds: s.items.map(i => i.id) })) })
   mkdirSync(ownerDir(root), { recursive: true })
   writeJson(batchesFile(root), data)
   writeText(join(ownerDir(root), `lotto-${asOf}.md`), batchMarkdown(batch))
@@ -132,9 +136,11 @@ function expand(root, stored) {
   return {
     ...stored,
     ownerKey: ownerFingerprint(root),
+    keyWarning: tamperWarning(keyStatus(root)),
     sections: stored.sections.map(s => {
       const byId = new Map(ownerItems(openCompany(root, s.company)).map(i => [i.id, i]))
-      return { company: s.company, name: s.name, mandateVersion: loadMandate(openCompany(root, s.company)).version ?? null, items: s.itemIds.map(id => byId.get(id)).filter(Boolean) }
+      const m = loadMandate(openCompany(root, s.company))
+      return { company: s.company, name: s.name, mandateVersion: m.version ?? null, mandateStatus: m.status, mandateNote: m.reason ?? null, items: s.itemIds.map(id => byId.get(id)).filter(Boolean) }
     }),
   }
 }
@@ -142,10 +148,12 @@ function expand(root, stored) {
 const money = (cents, currency) => `${(cents / 100).toFixed(2)} ${currency ?? 'EUR'}`
 
 export function batchMarkdown(batch) {
-  const lines = [`# Per il proprietario — ${batch.day}`, '', batch.ownerKey ? `Chiave di firma registrata: impronta **${batch.ownerKey}**. Se non è quella che hai annotato, non firmare niente e fermati.` : 'Nessuna chiave di firma registrata: creala tu, dal tuo terminale, con `node bin/ceo.mjs owner chiave`.', '']
+  const lines = [`# Per il proprietario — ${batch.day}`, '', ...(batch.keyWarning ? [`**${batch.keyWarning}**`, ''] : []), batch.ownerKey ? `Chiave di firma sul disco: impronta **${batch.ownerKey}**. Se non è quella che hai annotato, non firmare niente e fermati.` : 'Nessuna chiave di firma registrata: creala tu, dal tuo terminale, con `node bin/ceo.mjs owner chiave`.', '']
   for (const s of batch.sections) {
     // La versione del mandato in vigore: se scende rispetto a ieri, qualcuno ha rimesso un mandato vecchio.
     lines.push(`## ${s.name ?? s.company}${s.mandateVersion ? ` — mandato versione ${s.mandateVersion}` : ''}`, '')
+    if (s.mandateNote) lines.push(`**${s.mandateNote}**`, '')
+    else if (s.mandateStatus && s.mandateStatus !== 'approvato') lines.push(`**Mandato ${s.mandateStatus}: nessuna azione esterna finché non lo approvi tu.**`, '')
     for (const i of s.items) {
       if (i.status === 'risolta') {
         lines.push(`- Già risolta (${i.answer?.answer} il ${i.answer?.on}): ${i.kind} ${i.what ?? i.decision?.type ?? ''} — non serve fare altro. (\`${i.id}\`)`)
@@ -180,6 +188,7 @@ export function recordOwnerAnswer(ctx, itemId, { answer, ref = null, asOf = toda
   if (!item) throw new Refusal(`voce sconosciuta: ${itemId}`)
   if (!['eseguito', 'approvata', 'respinta', 'letto'].includes(answer)) throw new Refusal(`risposta non valida: ${answer}`)
   // Dove serve la firma, ogni risposta (anche "respinta" o "letto") è firmata sul contenuto della voce.
+  if (keyStops(keyStatus(ctx.root))) throw new Refusal(tamperWarning(keyStatus(ctx.root)), 'chiave')
   if (needsSignature(ctx) && !ownerVerify(ctx.root, answerMessage(ctx.id, itemId, answer, itemContent(item)), signature)) {
     throw new Refusal('risposta senza firma valida del proprietario', 'firma')
   }
@@ -200,6 +209,7 @@ export function recordOwnerAnswer(ctx, itemId, { answer, ref = null, asOf = toda
 
 /** Una decisione approvata dal proprietario si esegue solo se la sua risposta è valida (firmata, in un'azienda reale). */
 export function ownerApproved(ctx, decision) {
+  if (keyStops(keyStatus(ctx.root))) return false
   const item = ownerItems(ctx).find(i => i.kind === 'decisione' && i.decisionId === decision.id && i.answer?.answer === 'approvata')
   if (!item) return false
   // La firma copre la decisione com'era quando il proprietario l'ha vista: si confronta con quella da eseguire.

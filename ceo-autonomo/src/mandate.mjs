@@ -9,6 +9,7 @@
  */
 
 import { mandateMessage, ownerKeyExists, ownerVerify } from './owner-key.mjs'
+import { highestMandateVersion, keyStatus, keyStops, noteMandateVersion, tamperWarning } from './tamper.mjs'
 import { canonical, Refusal, sha256 } from './util.mjs'
 
 const FILE = 'mandate.json'
@@ -76,6 +77,7 @@ export function approveMandate(ctx, { by, confirm, note = '', signature = null }
   if (!data) throw new Refusal('nessun mandato da approvare: prima il colloquio', 'mandato')
   const errors = validate(data.mandate)
   if (errors.length) throw new Refusal(`mandato non valido: ${errors.join('; ')}`, 'mandato')
+  if (keyStops(keyStatus(ctx.root))) throw new Refusal(tamperWarning(keyStatus(ctx.root)), 'chiave')
   const hash = sha256(canonical(data.mandate))
   const version = nextMandateVersion(ctx)
   // Un'azienda reale si affida solo con la firma del proprietario: un hash ricalcolato non basta.
@@ -83,12 +85,13 @@ export function approveMandate(ctx, { by, confirm, note = '', signature = null }
   const approvedAt = new Date().toISOString()
   ctx.write(FILE, { ...data, status: 'approvato', approvedAt, approvedBy: OWNER, hash, version })
   ctx.append(APPROVALS, { hash, version, kind: ctx.kind, approvedAt, by: OWNER, note, signature })
+  noteMandateVersion(ctx, version, hash)
   return { hash, version, approvedAt, signed: Boolean(signature) }
 }
 
 /** La versione che avrà la prossima approvazione: cresce sempre, così un mandato vecchio non torna valido. */
 export function nextMandateVersion(ctx) {
-  return ctx.lines(APPROVALS).reduce((max, a) => Math.max(max, a.version ?? 0), 0) + 1
+  return Math.max(highestMandateVersion(ctx), ctx.lines(APPROVALS).reduce((max, a) => Math.max(max, a.version ?? 0), 0)) + 1
 }
 
 /**
@@ -104,6 +107,9 @@ export function loadMandate(ctx) {
   const data = ctx.read(FILE, null)
   if (!data) return { status: 'assente', mandate: null }
   if (data.status !== 'approvato') return { status: data.status, mandate: data.mandate }
+  // Chiave del proprietario diversa da quella registrata: nessun mandato vale finché lui non verifica.
+  const key = keyStatus(ctx.root)
+  if (keyStops(key)) return { status: 'chiave-cambiata', mandate: data.mandate, hash: data.hash, reason: tamperWarning(key) }
   const last = ctx.lines(APPROVALS).at(-1)
   const intact = data.hash === sha256(canonical(data.mandate)) && last?.hash === data.hash
   if (!intact) return { status: 'alterato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt }
@@ -112,6 +118,12 @@ export function loadMandate(ctx) {
   if (needsSignature(ctx) && ((last.version ?? 0) < Math.max(0, ...versions) || !ownerVerify(ctx.root, mandateMessage(ctx.id, ctx.kind, last.version, data.hash), last.signature))) {
     return { status: 'non-firmato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt, version: last.version }
   }
+  // Registro troncato: torna in vigore una versione più vecchia di una già vista. Si ferma tutto e lo si dice.
+  const highest = highestMandateVersion(ctx)
+  if ((last.version ?? 0) < highest) {
+    return { status: 'versione-scesa', mandate: data.mandate, hash: data.hash, version: last.version ?? null, highest, reason: `ATTENZIONE: il mandato in vigore è la versione ${last.version ?? 0}, ma era già stata approvata la versione ${highest}. Il registro delle approvazioni è stato riportato indietro: azioni esterne ferme finché il proprietario non riapprova.` }
+  }
+  noteMandateVersion(ctx, last.version, data.hash)
   return { status: 'approvato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt, version: last.version ?? null, signed: Boolean(last.signature) }
 }
 

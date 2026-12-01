@@ -33,6 +33,7 @@ import { closeTask } from '../src/tasks.mjs'
 import { calibrateTwin, predict, twinErrors, twinStatus } from '../src/twin.mjs'
 import { setActive, usageSummary } from '../src/usage.mjs'
 import { answerMessage, createOwnerKey, itemContent, mandateMessage, ownerFingerprint, ownerKeyExists, ownerSign } from '../src/owner-key.mjs'
+import { keyStatus, pinOwnerKey } from '../src/tamper.mjs'
 import { canonical, localDate, Refusal, sha256 } from '../src/util.mjs'
 
 const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
@@ -70,6 +71,7 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
   collaudo [--ridotto]                        collaudo virtuale C12 su mondi sigillati
 
   owner chiave                                SOLO il proprietario: crea la chiave di firma (frase segreta)
+  owner riconosci-chiave                      SOLO il proprietario: registra come sua la chiave sul disco (dopo averla verificata)
   owner approva-mandato <id>                  SOLO il proprietario, da terminale, con firma
   owner risposta <id> <voce> <eseguito|approvata|respinta|letto> [--rif R]`
 
@@ -405,7 +407,19 @@ async function main() {
         if (a !== (await askSecret('Ripetila: '))) throw new Refusal('le due frasi non coincidono')
         return out(`Chiave creata, impronta ${createOwnerKey(undefined, a)}`)
       }
-      throw new Usage('uso: owner chiave | owner approva-mandato <id> | owner risposta <id> <voce> <risposta>')
+      if (action === 'riconosci-chiave') {
+        // Solo dopo aver verificato tu stesso: registra come tua la chiave che c'è sul disco ora.
+        if (!process.stdin.isTTY) throw new Refusal(NO_TTY, 'proprietario')
+        const k = keyStatus(undefined)
+        if (!k.current) throw new Refusal('nessuna chiave sul disco: crearla con node bin/ceo.mjs owner chiave')
+        out(`Impronta registrata finora: ${k.pinned ?? 'nessuna'}. Impronta della chiave sul disco: ${k.current}.`)
+        await confirmFromOwner('Se questa chiave è tua, digita la sua impronta: ', k.current)
+        // La frase segreta prova che chi conferma possiede la chiave privata sul disco.
+        ownerSign(undefined, await askSecret('Frase segreta della chiave: '), `riconosci-chiave:${k.current}`)
+        pinOwnerKey(undefined, k.current)
+        return out(`Impronta ${k.current} registrata.`)
+      }
+      throw new Usage('uso: owner chiave | owner riconosci-chiave | owner approva-mandato <id> | owner risposta <id> <voce> <risposta>')
     }
     case 'sito': {
       const c = ctx()
