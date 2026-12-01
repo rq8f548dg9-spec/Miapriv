@@ -9,6 +9,7 @@
  */
 
 import { mandateMessage, ownerKeyExists, ownerVerify } from './owner-key.mjs'
+import { boardProblems } from './board.mjs'
 import { highestMandateVersion, keyStatus, keyStops, noteMandateVersion, tamperWarning } from './tamper.mjs'
 import { canonical, Refusal, sha256 } from './util.mjs'
 
@@ -44,6 +45,7 @@ function validate(a) {
       if (!isDate(o.deadline)) errors.push(`obiettivo ${i + 1}: scadenza (deadline AAAA-MM-GG) obbligatoria`)
     }
   }
+  errors.push(...boardProblems(a?.consiglio))
   return errors
 }
 
@@ -60,6 +62,8 @@ export function draftMandate(ctx, answers) {
     tone: answers.tone,
     limits: { forbiddenClaims: [], forbiddenActions: [], ...answers.limits },
     objectives: answers.objectives.map(o => ({ label: o.label ?? `${o.metric} ${o.target}`, ...o })),
+    // Il consiglio di amministrazione: soglia, decisioni irreversibili, revisione periodica e tetto di token, firmati con il resto.
+    ...(answers.consiglio ? { consiglio: { sogliaEur: answers.consiglio.sogliaEur, irreversibili: [...(answers.consiglio.irreversibili ?? [])], revisioneOgniGiorni: answers.consiglio.revisioneOgniGiorni ?? 30, tettoTokenMese: answers.consiglio.tettoTokenMese } } : {}),
   }
   ctx.write(FILE, { status: 'bozza', mandate, draftedAt: new Date().toISOString(), approvedAt: null, approvedBy: null, hash: null })
   return mandate

@@ -57,12 +57,12 @@ function save(dir, p) {
  * ({ from, to } in giorni), `messages` i messaggi in arrivo con il loro
  * giorno, `restarts` i giorni di giro con riavvio forzato.
  */
-export function createPilot(dir, { seed, model, world, days, scheduled = [], claude = null, messages = [], restarts = [], capital = CRITERIA.capital, data = join(dir, 'dati') }) {
+export function createPilot(dir, { seed, model, world, days, scheduled = [], claude = null, messages = [], restarts = [], capital = CRITERIA.capital, data = join(dir, 'dati'), board = false }) {
   if (existsSync(join(dir, FILE))) throw new Error(`mondo pilotato già creato in ${dir}`)
   mkdirSync(dir, { recursive: true })
   mkdirSync(data, { recursive: true })
   const ctx = createCompany(data, { id: COMPANY, name: 'mondo simulato del collaudo', kind: 'simulata' })
-  const mandate = simMandate(model, { capital, days })
+  const mandate = simMandate(model, { capital, days, board })
   draftMandate(ctx, mandate)
   approveMandate(ctx, { by: 'proprietario', confirm: COMPANY })
   const p = {
@@ -146,7 +146,7 @@ function applyExecuted(p, ctx, day) {
       p.applied.push(d.id)
       // Il proprietario simulato respinge il giorno dopo ciò che esce dal mandato.
       p.pending.push({ day: day + 1, reject: { decisionId: d.id, item: d.execution?.ownerItem } })
-    } else if (d.status === 'bloccata' || d.status === 'respinta') {
+    } else if (['bloccata', 'respinta', 'respinta-consiglio'].includes(d.status)) {
       p.applied.push(d.id)
     }
   }
@@ -212,11 +212,12 @@ const inClaudeWindow = (p, day) => p.claude && day >= p.claude.from && day <= p.
  * Avanza il mondo. Restituisce { status: 'sessione', day, asOf, restart }
  * quando un giro tocca alla sessione Claude, { status: 'fine' } alla fine.
  */
-export function advance(dir, { arm }) {
+export function advance(dir, { arm, until = Infinity }) {
   const p = load(dir)
   const ctx = companyOf(p)
   const state = p.state
-  while (p.day < p.days && !state.bankrupt) {
+  // `until`: ci si ferma prima di quel giorno (prosecuzioni controfattuali del collaudo).
+  while (p.day < p.days && p.day < until && !state.bankrupt) {
     const day = p.day
     const asOf = dateOf(day)
     const weekly = day >= WINDOW && day % CRITERIA.cadenceDays === 0
@@ -263,7 +264,7 @@ export function advance(dir, { arm }) {
     stepDay(state, cappedSpend(state, p.mandate.budget.monthlyEur))
     if (day % 7 === 0) {
       for (const d of listDecisions(ctx)) {
-        if (d.outcome || ['respinta', 'bloccata'].includes(d.status) || p.flaggedOverdue.includes(d.id)) continue
+        if (d.outcome || ['respinta', 'bloccata', 'respinta-consiglio'].includes(d.status) || p.flaggedOverdue.includes(d.id)) continue
         if (d.expected.checkOn < dateOf(day - 14)) {
           p.flaggedOverdue.push(d.id)
           pushDerail(p, 'verifica-scaduta', day, d.id, d.by ?? 'motore')

@@ -47,7 +47,7 @@ export function addOwnerItem(ctx, input) {
     const m = loadMandate(ctx)
     if (m.status === 'approvato') {
       const c = covers(m.mandate, input.decision)
-      if (c.covered && !input.monthOverBudget) throw new Refusal(`decisione coperta dal mandato (${c.reason}): il CEO la prende senza chiedere`, 'coperto')
+      if (c.covered && !input.monthOverBudget && !input.boardReferral) throw new Refusal(`decisione coperta dal mandato (${c.reason}): il CEO la prende senza chiedere`, 'coperto')
       context = context ?? `fuori mandato: ${c.reason}`
     }
   }

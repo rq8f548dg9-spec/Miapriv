@@ -15,6 +15,7 @@
  * Con un mandato assente o alterato tutto è bloccato.
  */
 
+import { boardMonthTokens, boardNeed, boardVerdict } from './board.mjs'
 import { checkText } from './claims.mjs'
 import { canContact } from './consent.mjs'
 import { updateDecision } from './decisions.mjs'
@@ -160,6 +161,24 @@ export function executeDecision(ctx, decision, { asOf, ownerApproved = false }) 
   if (m.status !== 'approvato') {
     updateDecision(ctx, decision.id, { status: 'bloccata', execution: { on: asOf, reason: `mandato ${m.status}` } })
     return { status: 'bloccata' }
+  }
+  // Il consiglio: una decisione costosa o irreversibile si esegue solo dopo il suo verdetto favorevole.
+  const board = ownerApproved ? null : boardNeed(m.mandate, decision, { monthTokens: boardMonthTokens(ctx, asOf) })
+  if (board) {
+    const v = board.mode === 'proprietario' ? { outcome: 'rimandata', reason: board.reason } : boardVerdict(ctx, decision)
+    if (!v) {
+      updateDecision(ctx, decision.id, { status: 'in-attesa-consiglio', execution: { on: asOf, board: board.mode, reason: board.reason } })
+      return { status: 'in-attesa-consiglio', board }
+    }
+    if (v.outcome === 'respinta') {
+      updateDecision(ctx, decision.id, { status: 'respinta-consiglio', execution: { on: asOf, reason: v.reason } })
+      return { status: 'respinta-consiglio', reason: v.reason }
+    }
+    if (v.outcome === 'rimandata') {
+      const item = addOwnerItem(ctx, { kind: 'decisione', key: `decisione:${decision.id}`, decision: { type: decision.type, action: decision.action }, decisionId: decision.id, context: `Il consiglio la rimanda a te: ${v.reason}`, createdOn: asOf, boardReferral: true })
+      updateDecision(ctx, decision.id, { status: 'in-attesa-proprietario', execution: { on: asOf, ownerItem: item.id, board: 'rimandata' } })
+      return { status: 'in-attesa-proprietario', ownerItem: item.id }
+    }
   }
   let c = ownerApproved ? { covered: true, reason: 'approvata dal proprietario' } : covers(m.mandate, decision)
   // Il budget mensile vale per la somma delle spese del mese, non per la singola decisione.

@@ -8,6 +8,7 @@
  * lo collegherebbe.
  */
 
+import { boardRecords, boardUsageByMonth, calibration } from './board.mjs'
 import { listDecisions } from './decisions.mjs'
 import { listActions, outbox } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
@@ -140,6 +141,20 @@ export function buildReport(ctx, { asOf }) {
     lines.push({ section: 'affermazioni', kind: 'testo', sources: ['sito.json'], text: `Sito pubblico: ${listSiteUrls(ctx).length} pagine configurate, mai scansionate` })
   }
 
+  // Il consiglio: verdetti del periodo e disaccordo in parole semplici, token del mese.
+  if (mandate?.consiglio) {
+    const verdicts = boardRecords(ctx).filter(r => r.kind === 'verdetto' && r.asOf > since && r.asOf <= asOf)
+    const n = o => verdicts.filter(v => v.outcome === o).length
+    lines.push({ section: 'consiglio', kind: 'conteggio', value: verdicts.length, sources: verdicts.length ? verdicts.map(v => `consiglio:${v.decisionId}`) : ['consiglio.jsonl'], text: `Consiglio negli ultimi ${WINDOW} giorni: ${verdicts.length} riunioni, ${n('approvata')} approvate, ${n('respinta')} respinte, ${n('rimandata')} rimandate a te` })
+    if (!verdicts.length) lines.at(-1).value = undefined
+    const split = verdicts.filter(v => v.dissent?.length).at(-1)
+    if (split) lines.push({ section: 'consiglio', kind: 'testo', sources: [`consiglio:${split.decisionId}`], text: `Disaccordo sull'ultima decisione divisa (${split.type}, ${split.outcome}): ${split.dissent.map(d => `${d.member} era per "${d.vote}" perché ${d.reason}`).join('; ')}` })
+    const month = boardUsageByMonth(ctx)[asOf.slice(0, 7)]
+    const cap = mandate.consiglio.tettoTokenMese
+    const cal = Object.entries(calibration(ctx, listDecisions(ctx))).map(([k, s]) => `${k} ${s.status === 'NOT TESTED' ? `non ancora tarato (${s.verified} voti verificati)` : `${Math.round(s.accuracy * 100)}% giusti${s.status === 'da rivedere' ? ', da rivedere' : ''}`}`).join(', ')
+    lines.push({ section: 'consiglio', kind: 'testo', sources: ['consiglio.jsonl'], text: `Token del consiglio questo mese: ${month?.tokens ?? 0} su ${cap} di tetto. Taratura: ${cal}` })
+  }
+
   const usage = usageSummary(ctx)
   const net = mv.metrics.netRevenue.value
   let verdict
@@ -149,7 +164,7 @@ export function buildReport(ctx, { asOf }) {
   lines.push({ section: 'consumi', kind: 'consumi', value: usage.equivalentCostEur, sources: usage.entries.length ? usage.entries.slice(-20) : ['consumi.jsonl'], text: verdict })
 
   // Ogni sezione ha un tetto: il taglio a 45 righe non deve mai far sparire il proprietario o i consumi.
-  const CAPS = { fatturato: 11, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, affermazioni: 1, consumi: 1 }
+  const CAPS = { fatturato: 11, obiettivi: 4, fatto: 7, imparato: 10, proprietario: 7, affermazioni: 1, consiglio: 3, consumi: 1 }
   const kept = Object.keys(CAPS).flatMap(sec => lines.filter(l => l.section === sec).slice(0, CAPS[sec])).slice(0, MAX_LINES)
   const markdown = toMarkdown(ctx, asOf, cur, kept)
   ctx.write('rapporto.json', { asOf, lines: kept })
@@ -157,7 +172,7 @@ export function buildReport(ctx, { asOf }) {
   return { asOf, lines: kept, markdown }
 }
 
-const TITLES = { fatturato: 'Fatturato', obiettivi: 'Obiettivi del mandato', fatto: 'Che cosa ho fatto', imparato: 'Che cosa ho imparato', proprietario: 'Che cosa aspetta il proprietario', affermazioni: 'Affermazioni pubbliche', consumi: 'Quanto costa il CEO' }
+const TITLES = { fatturato: 'Fatturato', obiettivi: 'Obiettivi del mandato', fatto: 'Che cosa ho fatto', imparato: 'Che cosa ho imparato', proprietario: 'Che cosa aspetta il proprietario', affermazioni: 'Affermazioni pubbliche', consiglio: 'Consiglio di amministrazione', consumi: 'Quanto costa il CEO' }
 
 function toMarkdown(ctx, asOf, currency, lines) {
   const out = [`# ${ctx.name} — rapporto del ${asOf}`, '', `Azienda ${ctx.kind === 'prova' ? 'di prova (dati veri forniti come file)' : ctx.kind}; valuta ${currency}. Fonti fra parentesi.`, '']

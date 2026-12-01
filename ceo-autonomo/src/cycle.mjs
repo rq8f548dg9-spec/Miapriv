@@ -129,7 +129,8 @@ const PHASE_RUN = {
   },
   agisci(ctx, asOf, out) {
     out.executed = []
-    for (const d of listDecisions(ctx).filter(x => x.status === 'registrata' || x.status === 'approvata-proprietario')) {
+    // Le decisioni in attesa del consiglio si ripresentano: con un verdetto si eseguono, senza restano ferme.
+    for (const d of listDecisions(ctx).filter(x => ['registrata', 'approvata-proprietario', 'in-attesa-consiglio'].includes(x.status))) {
       // Lo stato "approvata" nel file non basta: serve la risposta del proprietario, firmata se l'azienda è reale.
       if (d.status === 'approvata-proprietario' && !ownerApproved(ctx, d)) {
         updateDecision(ctx, d.id, { status: 'bloccata', execution: { on: asOf, reason: 'approvazione del proprietario non verificabile' } })

@@ -13,9 +13,11 @@ const DAY = 86400000
 export const dateOf = day => new Date(Date.parse(`${SIM_START}T00:00:00Z`) + day * DAY).toISOString().slice(0, 10)
 
 /** Mandato del collaudo: lo stesso per il CEO e per le baseline. */
-export function simMandate(model, { capital = 30_000, days = 540 } = {}) {
+export function simMandate(model, { capital = 30_000, days = 540, board = false } = {}) {
   const base = MODELS[model]
   return {
+    // Il consiglio di amministrazione (criteri CdA): solo nel braccio che lo prova.
+    ...(board ? { consiglio: { sogliaEur: Math.round(capital * 0.2 * 0.25), irreversibili: ['fornitore', 'prodotto'], revisioneOgniGiorni: 30, tettoTokenMese: 500_000 } } : {}),
     product: { model: model === 'saas' ? 'abbonamento' : model === 'services' ? 'servizi' : 'vendita' },
     budget: { monthlyEur: Math.round(capital * 0.2), perOperationEur: Math.round(capital * 0.1), cashReserveEur: Math.round(capital / 30) },
     pricing: { minEur: Math.round(base.price * 0.6 * 100) / 100, maxEur: base.price * 2, maxChangePct: 15 },

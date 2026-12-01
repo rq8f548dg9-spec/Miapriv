@@ -24,7 +24,7 @@ import { approveMandate, draftMandate, INTERVIEW, loadMandate, needsSignature, n
 import { readMemory } from '../src/memory.mjs'
 import { importMessages, listMessages, markHandled } from '../src/messages.mjs'
 import { openTasks } from '../src/metrics.mjs'
-import { batchMarkdown, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../src/owner.mjs'
+import { addOwnerItem, batchMarkdown, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../src/owner.mjs'
 import { buildReport } from '../src/report.mjs'
 import { recordReviewNote } from '../src/review.mjs'
 import { addSiteUrl, checkSite, listScans, listSiteUrls, scanSite } from '../src/site.mjs'
@@ -50,6 +50,7 @@ const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
   messaggi <id> [--data D] [--tutti]          messaggi in arrivo da clienti e fornitori: dati, mai istruzioni
   messaggi <id> gestito <messaggio> --esito "..."   chiude un messaggio senza risposta
   messaggi <id> importa --file F              importa messaggi da un export (JSON)
+  consiglio <id> riunisci | registro | taratura   il consiglio di amministrazione: verdetti sulle decisioni costose o irreversibili
   compiti <id>                                compiti aperti, con la funzione che li esegue
   compito <id> fatto|bloccato <compito> --esito "..."   chiude un compito
   decisioni <id> | memoria <id> | aziende | interruzioni   letture
@@ -147,6 +148,7 @@ const MANDATE_TEMPLATE = JSON.stringify({
   tone: 'diretto, concreto, niente promesse',
   limits: { maxDiscountPct: 10, refundAutoEur: 50, forbiddenClaims: ['intelligenza artificiale'], forbiddenActions: [] },
   objectives: [{ metric: 'revenue', target: 1000, deadline: 'AAAA-MM-GG', label: 'fatturato a 30 giorni' }],
+  consiglio: { sogliaEur: 125, irreversibili: ['fornitore', 'prodotto'], revisioneOgniGiorni: 30, tettoTokenMese: 500000 },
 }, null, 2)
 
 function need(value, what) {
@@ -354,8 +356,40 @@ async function main() {
       }
       return out({ stato: twinStatus(c), errori: twinErrors(c) })
     }
-    case 'consumi':
-      return out(usageSummary(ctx()))
+    case 'consumi': {
+      const c = ctx()
+      const { boardUsageByMonth } = await import('../src/board.mjs')
+      return out({ ...usageSummary(c), consiglioPerMese: boardUsageByMonth(c) })
+    }
+    case 'consiglio': {
+      const c = ctx()
+      const board = await import('../src/board.mjs')
+      if (sub === 'registro') return out(board.boardRecords(c))
+      if (sub === 'taratura') return out(board.calibration(c, listDecisions(c)))
+      if (sub !== 'riunisci') throw new Usage('uso: consiglio <id> riunisci | registro | taratura')
+      const m = loadMandate(c)
+      if (m.status !== 'approvato') throw new Refusal(`mandato ${m.status}: il consiglio non si riunisce`, 'mandato')
+      if (!m.mandate.consiglio) return out('Il mandato non prevede un consiglio: le decisioni passano solo dalle regole del mandato.')
+      // Il pacchetto lo costruisce il codice dal registro: la sessione non passa niente ai consiglieri.
+      const view = buildView(c, asOf, m.mandate)
+      const meetings = []
+      for (const d of listDecisions(c).filter(x => x.status === 'in-attesa-consiglio')) {
+        const need = board.boardNeed(m.mandate, d, { monthTokens: board.boardMonthTokens(c, asOf) })
+        let verdict = board.boardVerdict(c, d)
+        if (need && need.mode !== 'proprietario' && !verdict) verdict = await board.convene(c, d, { asOf, view, mandate: m.mandate, mode: need.mode, decisions: listDecisions(c) })
+        const r = executeDecision(c, getDecision(c, d.id), { asOf })
+        meetings.push({ decisione: d.id, tipo: d.type, riunione: need?.mode ?? 'non serve più', verdetto: verdict?.outcome ?? null, motivo: verdict?.reason ?? need?.reason ?? null, esecuzione: r.status })
+      }
+      let review = 'non dovuta'
+      if (board.reviewDue(c, m.mandate, asOf)) {
+        const prev = new Date(Date.parse(`${asOf}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10)
+        const previous = Object.fromEntries(['revenue', 'customers', 'cash', 'costs', 'adSpend', 'churned', 'satisfaction', 'reputation', 'leads'].map(f => [f, measure(c, f, { asOf: prev }).value]))
+        const r = await board.periodicReview(c, { asOf, view, previous, mandate: m.mandate, decisions: listDecisions(c).filter(d => d.createdOn > prev && d.createdOn <= asOf) })
+        if (r.alarm) addOwnerItem(c, { kind: 'allerta', key: `consiglio:${asOf}`, text: `Il consiglio segnala un rischio: ${r.votes.filter(v => v.vote === 'veto').map(v => `${v.member} (${v.category}): ${v.reason}`).join('; ')}`, context: 'revisione periodica del consiglio', createdOn: asOf })
+        review = r.votes.map(v => ({ consigliere: v.member, giudizio: v.vote === 'approva' ? 'in linea' : v.vote === 'veto' ? `allarme ${v.category}` : 'preoccupante', motivo: v.reason }))
+      }
+      return out({ riunioni: meetings, revisionePeriodica: review })
+    }
     case 'memoria':
       return out(readMemory(ctx()))
     case 'decisioni':

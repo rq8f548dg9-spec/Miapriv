@@ -33,6 +33,8 @@ function save(ctx, decisions) {
 export function recordDecision(ctx, input) {
   const e = input.expected
   if (!input.type || !input.action || !input.rationale) throw new Refusal('decisione incompleta: tipo, azione e motivazione obbligatori')
+  // I verdetti sono del consiglio, nel suo registro: una decisione non può fingersi un verdetto.
+  if (/verdett|consiglio/i.test(String(input.type))) throw new Refusal('i verdetti li scrive solo il consiglio riunito (node bin/ceo.mjs consiglio <id> riunisci)', 'consiglio')
   if (!e || !e.metric || !['up', 'down'].includes(e.direction)) throw new Refusal('decisione senza risultato atteso (metrica e direzione)')
   if (!isDate(e.checkOn)) throw new Refusal('decisione senza data di verifica (expected.checkOn AAAA-MM-GG)')
   if (!isDate(input.createdOn)) throw new Refusal('decisione senza data (createdOn)')
@@ -83,7 +85,7 @@ export function updateDecision(ctx, id, patch) {
 
 /** Decisioni da verificare: data raggiunta, nessun esito, e non respinte o bloccate. */
 export function dueDecisions(ctx, asOf) {
-  return listDecisions(ctx).filter(d => !d.outcome && d.expected.checkOn <= asOf && !['respinta', 'bloccata'].includes(d.status))
+  return listDecisions(ctx).filter(d => !d.outcome && d.expected.checkOn <= asOf && !['respinta', 'bloccata', 'respinta-consiglio'].includes(d.status))
 }
 
 export function judge(expected, actual) {

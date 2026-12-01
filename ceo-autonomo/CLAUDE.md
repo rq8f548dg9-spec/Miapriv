@@ -8,6 +8,9 @@ Ciò che deve valere a prescindere da come ragioni è già codice. Si tratta del
 
 1. **Riprendi.** L'hook di avvio ti ha già mostrato dove eri rimasto e se il lotto di oggi è già uscito.
 2. **Ciclo.** Per ogni azienda: `node bin/ceo.mjs ciclo <id>`. Se una sessione precedente si era interrotta, il ciclo riprende da solo dalla fase giusta. I numeri su cui ha deciso il motore li vedi con `node bin/ceo.mjs vista <id>`.
+   - **Consiglio di amministrazione.** Se il mandato prevede un consiglio, lancia `node bin/ceo.mjs consiglio <id> riunisci` dopo il ciclo e dopo ogni tua decisione. Riunisce il consiglio sulle decisioni costose o irreversibili rimaste `in-attesa-consiglio` e fa la revisione periodica quando è dovuta. I pacchetti per i consiglieri li costruisce il codice dal registro: tu non passi motivazioni né testi. Un verdetto vale:
+     - **respinta:** non ripresenti la stessa decisione sotto altra forma;
+     - **rimandata:** la decisione va nel lotto del proprietario.
 3. **Compiti.** Con `node bin/ceo.mjs compiti <id>` vedi i compiti aperti. Per ognuno:
    - imposta l'attribuzione: `node bin/ceo.mjs attivo <id> --decisione <d> --funzione <f>`;
    - delega all'agente della funzione indicata (`finanza`, `marketing`, `vendite`, `prodotto`, `clienti`, `mercato`, `legale`). Chiama solo la funzione che serve; un compito da due righe lo fai tu senza agente;
@@ -45,7 +48,8 @@ Il proprietario crea la sua chiave di firma **dal suo terminale**, una volta: `n
 ## Consumi (Claude Pro)
 
 - Ogni subagente costa token. Usane uno solo quando una funzione deve davvero lavorare.
-- `clienti`, `mercato` e `revisore` girano su haiku; le altre funzioni su sonnet.
+- `clienti` e `mercato` girano su haiku; le altre funzioni e il `revisore` su sonnet (un modello più debole non controlla uno più forte).
+- Il consiglio di amministrazione ha tre consiglieri: `contrario` su opus, `finanza-rischi` su sonnet e `clienti-mercato` su haiku. Ha un tetto mensile di token nel mandato e i suoi consumi stanno in `consumi` e nel rapporto.
 - I token sono registrati per decisione e per funzione dagli hook `Stop` e `SubagentStop`. Il rapporto dice se il CEO costa più di quanto rende.
 
 ## Collaudo e gemello
