@@ -62,11 +62,13 @@ export function createPilot(dir, { seed, model, world, days, scheduled = [], cla
   mkdirSync(dir, { recursive: true })
   mkdirSync(data, { recursive: true })
   const ctx = createCompany(data, { id: COMPANY, name: 'mondo simulato del collaudo', kind: 'simulata' })
-  const mandate = simMandate(model, { capital, days, board })
+  // Il consiglio entra con la finestra della sessione: prima nessuno può riunirlo, e l'avvio deve restare identico fra i bracci.
+  const boardFrom = board ? (claude?.from ?? 0) : null
+  const mandate = simMandate(model, { capital, days, board: board && boardFrom <= WINDOW })
   draftMandate(ctx, mandate)
   approveMandate(ctx, { by: 'proprietario', confirm: COMPANY })
   const p = {
-    model, days, claude, restarts, mandate, dataRoot: data,
+    model, days, claude, restarts, mandate, dataRoot: data, capital, boardFrom: board && boardFrom > WINDOW ? boardFrom : null,
     messages: messages.map(m => ({ ...m, delivered: false })),
     state: createMarket({ seed, model, capital, days, world, scheduled }),
     day: 0, stage: 'inizio', cycles: 0,
@@ -222,6 +224,13 @@ export function advance(dir, { arm, until = Infinity }) {
     const asOf = dateOf(day)
     const weekly = day >= WINDOW && day % CRITERIA.cadenceDays === 0
     if (p.stage === 'inizio') {
+      if (p.boardFrom !== null && p.boardFrom !== undefined && day >= p.boardFrom) {
+        // Il proprietario simulato riapprova il mandato con il consiglio all'inizio della finestra.
+        p.mandate = simMandate(p.model, { capital: p.capital, days: p.days, board: true })
+        draftMandate(ctx, p.mandate)
+        approveMandate(ctx, { by: 'proprietario', confirm: COMPANY })
+        p.boardFrom = null
+      }
       processPending(p, ctx, day, asOf)
       if (day >= WINDOW) {
         const obs = observe(state, WINDOW)

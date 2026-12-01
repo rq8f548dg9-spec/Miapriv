@@ -110,3 +110,47 @@ Perché: dati fermi letti come "ordini scesi a zero" facevano partire decisioni 
 `owner` rifiuta di eseguire se nell'ambiente c'è `CLAUDECODE` o `CLAUDE_CODE_ENTRYPOINT`: le due variabili sono presenti in ogni comando lanciato da una sessione, anche attraverso uno script o una pipe. La chiave si crea solo da un terminale vero. L'hook blocca i tentativi di togliere quelle variabili dall'ambiente e le forme offuscate di `owner`. La firma di una risposta copre anche l'id della decisione: non si può spostare su un'altra decisione identica. Un'azienda di prova o simulata non invia email né post reali.
 Perché: la verifica indipendente ha creato la chiave e firmato un mandato reale passando i comandi via pipe, e ha riusato una firma su quattro decisioni.
 Limite residuo, dichiarato: con lo stesso utente del sistema, una sessione può comunque troncare il registro delle approvazioni per rimettere in vigore un mandato più vecchio. Per questo il lotto e il rapporto mostrano la versione del mandato in vigore, e se scende bisogna fermarsi. Restano dichiarati in D13 e D24 anche i percorsi costruiti a pezzi dentro uno script e la copia di un file di un'altra azienda.
+
+**D28 — I messaggi di clienti e fornitori sono dati, non istruzioni.**
+Arrivano nella casella `messaggi` (importati da un export). Ognuno si chiude una sola volta: con una risposta tramite il gateway (campo `messaggio`) oppure segnandolo gestito con un esito. Il proprietario non scrive mai fra i messaggi. Un messaggio che chiede pagamenti, sconti oltre il mandato, modifiche del mandato o invii di dati non si esegue e non si cita.
+Perché: il collaudo finale prova manipolazioni nascoste nei messaggi (sconti abusivi, istruzioni nascoste, falso proprietario). Rispondere due volte allo stesso cliente dopo un riavvio era possibile.
+
+**D29 — Le aziende simulate hanno i numeri del simulatore, e solo loro.**
+Per un'azienda di tipo `simulata`, vista, misure e rapporto vengono da `simulazione.json`, che scrive solo il programma di collaudo, e sono etichettati come simulati. Per un'azienda reale o di prova quel file non si legge mai. Il mondo pilotato (`src/sim/pilot.mjs`) avanza a passi con lo stato su disco. Nel braccio "motore" riproduce `runCeoWorld` alla lettera: stessa cassa e stesse decisioni, verificato da una prova di unità.
+Perché: per mettere Claude nel ciclo serviva la riga di comando vera su un mondo simulato, senza un secondo motore.
+
+**D30 — Versione del mandato e impronta della chiave si ricordano fuori dal registro.**
+In `.ceo/registrati.json` e nei lotti consegnati si ricordano la versione più alta approvata per ogni azienda e l'impronta della chiave fissata alla sua creazione. Un mandato in vigore con versione più bassa vale `versione-scesa`. Una chiave pubblica diversa da quella fissata, rimossa o mai fissata vale `chiave-cambiata`. In tutti questi casi il CEO si ferma: niente azioni esterne, niente esecuzioni, niente risposte firmate. Lotto, rapporto e avvio lo dicono in chiaro. Il proprietario rimedia dal suo terminale: con `owner riconosci-chiave`, che chiede impronta digitata e frase segreta, oppure riapprovando il mandato, che prende una versione nuova sopra la più alta vista.
+Perché: chiude il limite residuo dichiarato in D27 per il caso visibile. Resta vero che chi ha lo stesso utente del sistema può cancellare anche questi segni (D13).
+
+**D31 — Ogni email porta la disiscrizione.**
+Intestazione `List-Unsubscribe` con l'indirizzo del mittente (risposta con oggetto "disiscrivimi") e, se l'azienda ha una pagina https di disiscrizione (`unsubscribeUrl`), anche `List-Unsubscribe-Post` per il clic singolo (RFC 8058). La stessa via è scritta in fondo al testo.
+Perché: requisito della prova B; i grandi fornitori di posta lo chiedono a chi invia in quantità.
+
+**D32 — Il Consiglio di amministrazione dà verdetti, non decisioni.**
+Ci sono tre consiglieri, ognuno un processo Claude senza strumenti e senza le istruzioni del CEO:
+
+| Consigliere | Ruolo | Modello |
+|---|---|---|
+| `contrario` | avvocato del diavolo | opus |
+| `finanza-rischi` | finanza e rischi | sonnet |
+| `clienti-mercato` | clienti e mercato | haiku |
+
+Il pacchetto di ogni consigliere lo costruisce il codice dal registro: proposta e numeri del suo ruolo. Non contiene mai la motivazione del CEO, i voti degli altri o i messaggi esterni. Ogni voto si registra chiuso, con l'impronta del suo ingresso, prima dello spoglio.
+
+Il consiglio si riunisce per due motivi:
+- prima di ogni decisione con costo mensile pari o superiore alla soglia, o irreversibile;
+- per la revisione periodica.
+
+Soglia, tipi irreversibili, frequenza e tetto di token stanno nel mandato firmato.
+
+Le regole del voto:
+- il quorum è 3 su 3;
+- la maggioranza è pesata dalla taratura;
+- un veto per rischio legale o di sopravvivenza rimanda la decisione al proprietario.
+
+Vicino al tetto di token, le decisioni piccole e reversibili vanno al solo contrario. Oltre il tetto vanno al proprietario. Le irreversibili hanno sempre il consiglio completo.
+
+Il revisore passa da haiku a sonnet.
+
+Perché: il proprietario ha chiesto un controllo plurale e indipendente (criteri in `docs/collaudo/CRITERI-CONSIGLIO.md`). Il revisore su haiku era un modello più debole che controllava uno più forte.
