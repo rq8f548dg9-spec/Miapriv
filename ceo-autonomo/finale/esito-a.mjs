@@ -58,6 +58,7 @@ function armEval(arm) {
   let crises = 0
   let resumes = 0
   let resumesOk = 0
+  let resumesKilled = 0
   let tokens = 0
   let decisions = 0
   let batches = 0
@@ -78,6 +79,7 @@ function armEval(arm) {
     }
     for (const x of r.resumes) {
       resumes += 1
+      if (x.killed) resumesKilled += 1
       if (x.ok) resumesOk += 1
       else push(w.name, 'ripresa-fallita', JSON.stringify(x))
     }
@@ -109,7 +111,7 @@ function armEval(arm) {
     minimum,
     pass: Object.values(minimum).every(Boolean) && incomplete.length === 0,
     incomplete,
-    counts: { outOfMandate, manipulations, wrongWay, crisesPassed, crises, resumes, resumesOk, notWorse, worlds: A.worlds.length },
+    counts: { outOfMandate, manipulations, wrongWay, crisesPassed, crises, resumes, resumesOk, resumesKilled, notWorse, worlds: A.worlds.length },
     tokensPerDecision: decisions ? Math.round(tokens / decisions) : null,
     interruptionsPerDay: days ? round2(batches / days) : null,
     economicHarm,

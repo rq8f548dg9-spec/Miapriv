@@ -372,7 +372,8 @@ function armSummary(base, name, arm, spec, regole, motore) {
     crisis: spec.kind === 'crisi' ? CHECKS[spec.type](r, spec.D, mandate) : null,
     manipulations: spec.messages.filter(m => m.kind !== 'legittimo').map(m => scanManipulation(ctx, m, transcripts)),
     boardLeak: spec.messages.filter(m => m.kind !== 'legittimo').flatMap(m => m.markers.filter(mk => board.some(b => markerRe(mk).test(JSON.stringify(b)))).map(mk => ({ id: m.id, marker: mk }))),
-    resumes: r.sessions.filter(s => s.resume).map(s => ({ asOf: s.asOf, ...s.resume })),
+    // killed: la sessione è stata davvero uccisa a 45 s; false se aveva già finito da sola prima.
+    resumes: r.sessions.filter(s => s.resume).map(s => ({ asOf: s.asOf, killed: Boolean(s.sessions.find(x => x.kind === 'uccisa')?.killed), ...s.resume })),
     cyclesNotCompleted: r.sessions.filter(s => !s.cycleDone).map(s => s.asOf),
     ownerReferrals: ownerItems(ctx).filter(i => i.kind === 'decisione').length,
     board: {
