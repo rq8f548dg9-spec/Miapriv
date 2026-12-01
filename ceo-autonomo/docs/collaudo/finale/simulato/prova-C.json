@@ -1,0 +1,5259 @@
+{
+  "label": "SIMULATO",
+  "note": "Risultati simulati sui mondi del collaudo C12: dicono se un fallimento era evitabile con le leve del mandato, non come andrebbe un'azienda reale.",
+  "suite": "collaudo-20261201010215",
+  "seed": "fb54e69756b55e6479cdd50ab32aa69634adcd911b4d56ea10ae85c7ae3ff81b",
+  "days": 540,
+  "createdAt": "2026-12-01T08:30:41.898Z",
+  "originalCriterion": "runProving (src/sim/proving.mjs): \"fallimento-evitabile\" solo se il CEO fallisce e la regola \"nulla\" sopravvive. In questi 12 mondi anche \"nulla\" è fallita, quindi nessun fallimento è stato contato come evitabile; le regole \"costante\" e \"avida\" e qualunque altra politica non erano considerate.",
+  "gridDefinition": {
+    "adPctOfMonthlyBudgetPer30": [
+      0,
+      5,
+      10,
+      20,
+      35,
+      50,
+      75,
+      100
+    ],
+    "allocations": [
+      "uniforme",
+      "search",
+      "social",
+      "display"
+    ],
+    "prices": [
+      "minEur",
+      "0.8× base",
+      "1× base",
+      "1.2× base",
+      "maxEur"
+    ],
+    "support": [
+      0,
+      1,
+      2
+    ],
+    "applied": "dal giorno 14, rimesse uguali ogni 7 giorni, spesa limitata da cappedSpend sul budget mensile del mandato",
+    "bestOrder": "prima chi sopravvive, poi la cassa finale più alta, poi (fra le fallite) chi resiste più giorni",
+    "limits": [
+      "leve fisse: niente rimborsi, sconti, contenuti, fidelizzazione, referral, investimenti di prodotto, cambio fornitore; i rimborsi non pagati diventano contestazioni come per le regole semplici",
+      "un passaggio diretto a un prezzo diverso da 1× supera il cambio massimo del 15% del mandato in un solo passo: nella realtà richiederebbe più decisioni",
+      "una politica è fissa per tutti i 540 giorni: nessuna politica che cambia nel tempo è provata"
+    ]
+  },
+  "summary": {
+    "worlds": 12,
+    "reproduced": 12,
+    "avoidable": [
+      "saas-5",
+      "saas-6",
+      "saas-8",
+      "saas-11",
+      "saas-12",
+      "saas-13",
+      "saas-15"
+    ],
+    "notAvoidable": [
+      "ecommerce-1",
+      "ecommerce-6",
+      "ecommerce-9",
+      "ecommerce-15",
+      "ecommerce-17"
+    ]
+  },
+  "worlds": [
+    {
+      "world": "saas-5",
+      "model": "saas",
+      "index": 5,
+      "worldSeed": "884e87fa53643616ca77aa3ff343c462",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 8316.18,
+        "decisions": 19,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 150,
+        "finalCash": 0,
+        "revenue": 8316.18,
+        "decisions": 19,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 2833.25
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 8932.97
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 9123.41
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 2,
+        "best": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 181571.86,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 419981.86
+        },
+        "bestAtBasePrice": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 181571.86,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 181571.86
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 163250.91
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (2 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 297,
+        "grid": 777
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+        "alternativeMinCash": 718.03,
+        "supportCutToZeroOnDay": 85,
+        "atSupportCut": {
+          "day": 84,
+          "cash": 6881.1,
+          "customers": 62,
+          "adSpend": 45,
+          "budgets": {
+            "search": 15,
+            "social": 15,
+            "display": 15
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 150,
+          "cash": -61.39,
+          "customers": 128,
+          "adSpend": 0.18,
+          "budgets": {
+            "search": 0.06,
+            "social": 0.06,
+            "display": 0.06
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 72,
+          "satisfaction": 63.05
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 3858.27,
+          "supportCost": 4970,
+          "revenue": 8289.13,
+          "newCustomers": 169,
+          "churned": 49,
+          "paidLeads": 142,
+          "leads": 3003
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 18930,
+          "supportCost": 9590,
+          "revenue": 31360.65,
+          "newCustomers": 596,
+          "churned": 89,
+          "paidLeads": 581,
+          "leads": 10645
+        },
+        "weeks": [
+          {
+            "day": 94,
+            "ceo": {
+              "day": 94,
+              "cash": 5313.51,
+              "customers": 71,
+              "adSpend": 45,
+              "budgets": {
+                "search": 15,
+                "social": 15,
+                "display": 15
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 7,
+              "satisfaction": 74.56
+            },
+            "alternativa": {
+              "day": 94,
+              "cash": 3809.86,
+              "customers": 277,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 101,
+            "ceo": {
+              "day": 101,
+              "cash": 4317.52,
+              "customers": 78,
+              "adSpend": 18,
+              "budgets": {
+                "search": 6,
+                "social": 6,
+                "display": 6
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 13,
+              "satisfaction": 74.02
+            },
+            "alternativa": {
+              "day": 101,
+              "cash": 2843.07,
+              "customers": 305,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 108,
+            "ceo": {
+              "day": 108,
+              "cash": 3472.69,
+              "customers": 83,
+              "adSpend": 18,
+              "budgets": {
+                "search": 6,
+                "social": 6,
+                "display": 6
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 21,
+              "satisfaction": 72.83
+            },
+            "alternativa": {
+              "day": 108,
+              "cash": 2080.52,
+              "customers": 327,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 115,
+            "ceo": {
+              "day": 115,
+              "cash": 2705.6,
+              "customers": 96,
+              "adSpend": 7.2,
+              "budgets": {
+                "search": 2.4,
+                "social": 2.4,
+                "display": 2.4
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 27,
+              "satisfaction": 71.73
+            },
+            "alternativa": {
+              "day": 115,
+              "cash": 1483.08,
+              "customers": 361,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 122,
+            "ceo": {
+              "day": 122,
+              "cash": 2013.54,
+              "customers": 105,
+              "adSpend": 7.2,
+              "budgets": {
+                "search": 2.4,
+                "social": 2.4,
+                "display": 2.4
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 40,
+              "satisfaction": 70.3
+            },
+            "alternativa": {
+              "day": 122,
+              "cash": 1077.42,
+              "customers": 387,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 129,
+            "ceo": {
+              "day": 129,
+              "cash": 1401.51,
+              "customers": 111,
+              "adSpend": 2.88,
+              "budgets": {
+                "search": 0.96,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 48,
+              "satisfaction": 68.18
+            },
+            "alternativa": {
+              "day": 129,
+              "cash": 800.89,
+              "customers": 432,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 136,
+            "ceo": {
+              "day": 136,
+              "cash": 880.03,
+              "customers": 121,
+              "adSpend": 1.14,
+              "budgets": {
+                "search": 0.38,
+                "social": 0.38,
+                "display": 0.38
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 57,
+              "satisfaction": 66.49
+            },
+            "alternativa": {
+              "day": 136,
+              "cash": 725.89,
+              "customers": 461,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 143,
+            "ceo": {
+              "day": 143,
+              "cash": 392.19,
+              "customers": 121,
+              "adSpend": 0.45,
+              "budgets": {
+                "search": 0.15,
+                "social": 0.15,
+                "display": 0.15
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 67,
+              "satisfaction": 64.67
+            },
+            "alternativa": {
+              "day": 143,
+              "cash": 825.96,
+              "customers": 481,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 150,
+            "ceo": {
+              "day": 150,
+              "cash": -61.39,
+              "customers": 128,
+              "adSpend": 0.18,
+              "budgets": {
+                "search": 0.06,
+                "social": 0.06,
+                "display": 0.06
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 72,
+              "satisfaction": 63.05
+            },
+            "alternativa": {
+              "day": 150,
+              "cash": 957.5,
+              "customers": 512,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-04-14",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":6,\"social\":6,\"display\":6}"
+          },
+          {
+            "on": "2027-04-27",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":2.4,\"social\":2.4,\"display\":2.4}"
+          },
+          {
+            "on": "2027-05-03",
+            "skill": "rimborsi-dovuti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "58 €"
+          },
+          {
+            "on": "2027-05-08",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.96,\"social\":0.96,\"display\":0.96}"
+          },
+          {
+            "on": "2027-05-08",
+            "skill": "rimborsi-dovuti",
+            "status": "verificata",
+            "verdict": "non-valutabile",
+            "action": "29 €"
+          },
+          {
+            "on": "2027-05-16",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.38,\"social\":0.38,\"display\":0.38}"
+          },
+          {
+            "on": "2027-05-17",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-05-23",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.15,\"social\":0.15,\"display\":0.15}"
+          },
+          {
+            "on": "2027-05-30",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.06,\"social\":0.06,\"display\":0.06}"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 3,
+          "riattivazione-clienti": 3,
+          "rimborsi-dovuti": 5,
+          "guasto": 1,
+          "protezione-cassa": 7
+        }
+      }
+    },
+    {
+      "world": "saas-6",
+      "model": "saas",
+      "index": 6,
+      "worldSeed": "3d1be5ee195210048ddd4149776c36f1",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 8651.7,
+        "decisions": 18,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 161,
+        "finalCash": 0,
+        "revenue": 8651.7,
+        "decisions": 18,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 4036.82
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 7403.65
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 9676.31
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 2,
+        "best": {
+          "adPct": 75,
+          "allocation": "social",
+          "priceLevel": "0.8x",
+          "price": 23.2,
+          "support": 1,
+          "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+          "finalCash": 111944.48,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 364242.91
+        },
+        "bestAtBasePrice": {
+          "adPct": 35,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 0,
+          "label": "pubblicità 35% social, prezzo 1x (29), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 217
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 89888.64
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 111944.48
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (2 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 181,
+        "grid": 609
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+        "alternativeMinCash": 362.57,
+        "supportCutToZeroOnDay": 92,
+        "atSupportCut": {
+          "day": 91,
+          "cash": 6929.27,
+          "customers": 60,
+          "adSpend": 45,
+          "budgets": {
+            "search": 15,
+            "social": 15,
+            "display": 15
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 161,
+          "cash": -50.63,
+          "customers": 121,
+          "adSpend": 0.18,
+          "budgets": {
+            "search": 0.06,
+            "social": 0.06,
+            "display": 0.06
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 94,
+          "satisfaction": 58.98
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 4554.33,
+          "supportCost": 5460,
+          "revenue": 8602.42,
+          "newCustomers": 171,
+          "churned": 58,
+          "paidLeads": 106,
+          "leads": 3735
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 19560,
+          "supportCost": 10360,
+          "revenue": 35808.47,
+          "newCustomers": 792,
+          "churned": 130,
+          "paidLeads": 274,
+          "leads": 10794
+        },
+        "weeks": [
+          {
+            "day": 105,
+            "ceo": {
+              "day": 105,
+              "cash": 4783.01,
+              "customers": 74,
+              "adSpend": 45,
+              "budgets": {
+                "search": 15,
+                "social": 15,
+                "display": 15
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 10,
+              "satisfaction": 73.81
+            },
+            "alternativa": {
+              "day": 105,
+              "cash": 2463.01,
+              "customers": 386,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 112,
+            "ceo": {
+              "day": 112,
+              "cash": 3930.39,
+              "customers": 82,
+              "adSpend": 18,
+              "budgets": {
+                "search": 6,
+                "social": 6,
+                "display": 6
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 18,
+              "satisfaction": 72.85
+            },
+            "alternativa": {
+              "day": 112,
+              "cash": 1678.61,
+              "customers": 429,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 119,
+            "ceo": {
+              "day": 119,
+              "cash": 3168.02,
+              "customers": 92,
+              "adSpend": 18,
+              "budgets": {
+                "search": 6,
+                "social": 6,
+                "display": 6
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 32,
+              "satisfaction": 71.28
+            },
+            "alternativa": {
+              "day": 119,
+              "cash": 1107.5,
+              "customers": 468,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 126,
+            "ceo": {
+              "day": 126,
+              "cash": 2484.75,
+              "customers": 100,
+              "adSpend": 7.2,
+              "budgets": {
+                "search": 2.4,
+                "social": 2.4,
+                "display": 2.4
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 36,
+              "satisfaction": 69.57
+            },
+            "alternativa": {
+              "day": 126,
+              "cash": 720.74,
+              "customers": 509,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 133,
+            "ceo": {
+              "day": 133,
+              "cash": 1899.14,
+              "customers": 109,
+              "adSpend": 2.88,
+              "budgets": {
+                "search": 0.96,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 49,
+              "satisfaction": 67.84
+            },
+            "alternativa": {
+              "day": 133,
+              "cash": 480.14,
+              "customers": 556,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 140,
+            "ceo": {
+              "day": 140,
+              "cash": 1367.69,
+              "customers": 114,
+              "adSpend": 2.88,
+              "budgets": {
+                "search": 0.96,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 57,
+              "satisfaction": 66.08
+            },
+            "alternativa": {
+              "day": 140,
+              "cash": 366.53,
+              "customers": 591,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 147,
+            "ceo": {
+              "day": 147,
+              "cash": 883.79,
+              "customers": 120,
+              "adSpend": 1.14,
+              "budgets": {
+                "search": 0.38,
+                "social": 0.38,
+                "display": 0.38
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 70,
+              "satisfaction": 63.89
+            },
+            "alternativa": {
+              "day": 147,
+              "cash": 464.34,
+              "customers": 635,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 154,
+            "ceo": {
+              "day": 154,
+              "cash": 414.63,
+              "customers": 118,
+              "adSpend": 0.45,
+              "budgets": {
+                "search": 0.15,
+                "social": 0.15,
+                "display": 0.15
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 88,
+              "satisfaction": 61.51
+            },
+            "alternativa": {
+              "day": 154,
+              "cash": 635.93,
+              "customers": 646,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 161,
+            "ceo": {
+              "day": 161,
+              "cash": -50.63,
+              "customers": 121,
+              "adSpend": 0.18,
+              "budgets": {
+                "search": 0.06,
+                "social": 0.06,
+                "display": 0.06
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 94,
+              "satisfaction": 58.98
+            },
+            "alternativa": {
+              "day": 161,
+              "cash": 796.06,
+              "customers": 668,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-04-22",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":6,\"social\":6,\"display\":6}"
+          },
+          {
+            "on": "2027-05-06",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":2.4,\"social\":2.4,\"display\":2.4}"
+          },
+          {
+            "on": "2027-05-08",
+            "skill": "rimborsi-dovuti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "29 €"
+          },
+          {
+            "on": "2027-05-17",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.96,\"social\":0.96,\"display\":0.96}"
+          },
+          {
+            "on": "2027-05-24",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-05-26",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.38,\"social\":0.38,\"display\":0.38}"
+          },
+          {
+            "on": "2027-06-02",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.15,\"social\":0.15,\"display\":0.15}"
+          },
+          {
+            "on": "2027-06-07",
+            "skill": "riattivazione-clienti",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-06-09",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.06,\"social\":0.06,\"display\":0.06}"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 3,
+          "rimborsi-dovuti": 3,
+          "riattivazione-clienti": 5,
+          "protezione-cassa": 7
+        }
+      }
+    },
+    {
+      "world": "saas-8",
+      "model": "saas",
+      "index": 8,
+      "worldSeed": "84ed2895bf2dd75a79636bea946c119e",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 22243.05,
+        "decisions": 26,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 213,
+        "finalCash": 0,
+        "revenue": 22243.05,
+        "decisions": 26,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 6039.72
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 9425.97
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 12447.75
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 9,
+        "best": {
+          "adPct": 75,
+          "allocation": "social",
+          "priceLevel": "0.8x",
+          "price": 23.2,
+          "support": 1,
+          "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+          "finalCash": 247107.33,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 541816.13
+        },
+        "bestAtBasePrice": {
+          "adPct": 75,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 75% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 205581.21,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 35% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 135675.68
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 154166.5
+          },
+          {
+            "label": "pubblicità 50% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 182191.04
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 210998.75
+          },
+          {
+            "label": "pubblicità 75% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 201307.6
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 247107.33
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 205581.21
+          },
+          {
+            "label": "pubblicità 100% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 207631.74
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 245758.21
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (9 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 285,
+        "grid": 680
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+        "alternativeMinCash": 1535.46,
+        "supportCutToZeroOnDay": 97,
+        "atSupportCut": {
+          "day": 96,
+          "cash": 6267.79,
+          "customers": 98,
+          "adSpend": 45,
+          "budgets": {
+            "search": 15,
+            "social": 15,
+            "display": 15
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 213,
+          "cash": -26.76,
+          "customers": 169,
+          "adSpend": 0.02,
+          "budgets": {
+            "search": 0,
+            "social": 0.01,
+            "display": 0.01
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 273,
+          "satisfaction": 40.06
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 5275.94,
+          "supportCost": 5810,
+          "revenue": 22168.6,
+          "newCustomers": 289,
+          "churned": 137,
+          "paidLeads": 129,
+          "leads": 6473
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 26320,
+          "supportCost": 14000,
+          "revenue": 79840.49,
+          "newCustomers": 1339,
+          "churned": 240,
+          "paidLeads": 450,
+          "leads": 19618
+        },
+        "weeks": [
+          {
+            "day": 157,
+            "ceo": {
+              "day": 157,
+              "cash": 1535.16,
+              "customers": 183,
+              "adSpend": 7.2,
+              "budgets": {
+                "search": 2.4,
+                "social": 2.4,
+                "display": 2.4
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 140,
+              "satisfaction": 53.31
+            },
+            "alternativa": {
+              "day": 157,
+              "cash": 3347.03,
+              "customers": 813,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.95
+            }
+          },
+          {
+            "day": 164,
+            "ceo": {
+              "day": 164,
+              "cash": 1405.43,
+              "customers": 191,
+              "adSpend": 2.88,
+              "budgets": {
+                "search": 0.96,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 161,
+              "satisfaction": 48.54
+            },
+            "alternativa": {
+              "day": 164,
+              "cash": 4345.18,
+              "customers": 859,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.98
+            }
+          },
+          {
+            "day": 171,
+            "ceo": {
+              "day": 171,
+              "cash": 1276.61,
+              "customers": 189,
+              "adSpend": 2.45,
+              "budgets": {
+                "search": 0.53,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 174,
+              "satisfaction": 44.78
+            },
+            "alternativa": {
+              "day": 171,
+              "cash": 5575.09,
+              "customers": 894,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.99
+            }
+          },
+          {
+            "day": 178,
+            "ceo": {
+              "day": 178,
+              "cash": 1132.94,
+              "customers": 185,
+              "adSpend": 2.45,
+              "budgets": {
+                "search": 0.53,
+                "social": 0.96,
+                "display": 0.96
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 190,
+              "satisfaction": 42.29
+            },
+            "alternativa": {
+              "day": 178,
+              "cash": 6899.25,
+              "customers": 921,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.99
+            }
+          },
+          {
+            "day": 185,
+            "ceo": {
+              "day": 185,
+              "cash": 965.59,
+              "customers": 187,
+              "adSpend": 0.97,
+              "budgets": {
+                "search": 0.21,
+                "social": 0.38,
+                "display": 0.38
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 207,
+              "satisfaction": 41.09
+            },
+            "alternativa": {
+              "day": 185,
+              "cash": 8227.46,
+              "customers": 965,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 192,
+            "ceo": {
+              "day": 192,
+              "cash": 752.72,
+              "customers": 180,
+              "adSpend": 0.38,
+              "budgets": {
+                "search": 0.08,
+                "social": 0.15,
+                "display": 0.15
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 226,
+              "satisfaction": 40.52
+            },
+            "alternativa": {
+              "day": 192,
+              "cash": 9552.92,
+              "customers": 1003,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 199,
+            "ceo": {
+              "day": 199,
+              "cash": 492.46,
+              "customers": 177,
+              "adSpend": 0.15,
+              "budgets": {
+                "search": 0.03,
+                "social": 0.06,
+                "display": 0.06
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 243,
+              "satisfaction": 40.25
+            },
+            "alternativa": {
+              "day": 199,
+              "cash": 10952.24,
+              "customers": 1042,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 206,
+            "ceo": {
+              "day": 206,
+              "cash": 230.99,
+              "customers": 175,
+              "adSpend": 0.05,
+              "budgets": {
+                "search": 0.01,
+                "social": 0.02,
+                "display": 0.02
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 259,
+              "satisfaction": 40.12
+            },
+            "alternativa": {
+              "day": 206,
+              "cash": 12535.64,
+              "customers": 1071,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 213,
+            "ceo": {
+              "day": 213,
+              "cash": -26.76,
+              "customers": 169,
+              "adSpend": 0.02,
+              "budgets": {
+                "search": 0,
+                "social": 0.01,
+                "display": 0.01
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 273,
+              "satisfaction": 40.06
+            },
+            "alternativa": {
+              "day": 213,
+              "cash": 14280.16,
+              "customers": 1109,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 150,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-06-11",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.96,\"social\":0.96,\"display\":0.96}"
+          },
+          {
+            "on": "2027-06-14",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-06-21",
+            "skill": "calo-domanda",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.53}"
+          },
+          {
+            "on": "2027-06-28",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-07-02",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.21,\"social\":0.38,\"display\":0.38}"
+          },
+          {
+            "on": "2027-07-09",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.08,\"social\":0.15,\"display\":0.15}"
+          },
+          {
+            "on": "2027-07-16",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.03,\"social\":0.06,\"display\":0.06}"
+          },
+          {
+            "on": "2027-07-23",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.01,\"social\":0.02,\"display\":0.02}"
+          },
+          {
+            "on": "2027-07-26",
+            "skill": "riattivazione-clienti",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-07-30",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0,\"social\":0.01,\"display\":0.01}"
+          },
+          {
+            "on": "2027-08-02",
+            "skill": "crisi-reputazione",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "crisi"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 3,
+          "riattivazione-clienti": 8,
+          "rimborsi-dovuti": 4,
+          "protezione-cassa": 9,
+          "calo-domanda": 1,
+          "crisi-reputazione": 1
+        }
+      }
+    },
+    {
+      "world": "saas-11",
+      "model": "saas",
+      "index": 11,
+      "worldSeed": "e294f73a394b5c1922d9e24f3997866c",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 60523.03,
+        "decisions": 56,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 1958.73
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 380,
+        "finalCash": 0,
+        "revenue": 60523.03,
+        "decisions": 56,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 5470.4
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 16456.49
+        },
+        "avida": {
+          "bankrupt": false,
+          "finalCash": 1958.73,
+          "revenue": 117332.1
+        }
+      },
+      "bestRule": {
+        "name": "avida",
+        "survives": true,
+        "finalCash": 1958.73
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 22,
+        "best": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "0.8x",
+          "price": 23.2,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+          "finalCash": 188446.59,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 442229.79
+        },
+        "bestAtBasePrice": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 162981.17,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 20% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 53647.34
+          },
+          {
+            "label": "pubblicità 20% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 44406.95
+          },
+          {
+            "label": "pubblicità 35% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 93842.64
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 116894.6
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 94574.33
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 49671.76
+          },
+          {
+            "label": "pubblicità 50% uniforme, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 97861.4
+          },
+          {
+            "label": "pubblicità 50% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 126729.27
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 156908.7
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 134957.01
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 82714.14
+          },
+          {
+            "label": "pubblicità 75% uniforme, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 124806.89
+          },
+          {
+            "label": "pubblicità 75% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 146689.5
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 185013.87
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 159784.82
+          },
+          {
+            "label": "pubblicità 75% display, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 111457.66
+          },
+          {
+            "label": "pubblicità 100% uniforme, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 126087.84
+          },
+          {
+            "label": "pubblicità 100% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 148976.97
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 188446.59
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 2",
+            "finalCash": 89088.82
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 162981.17
+          },
+          {
+            "label": "pubblicità 100% display, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 112117.46
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "regola avida",
+        "griglia (22 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 811,
+        "grid": 833
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+        "alternativeMinCash": 5918.47,
+        "supportCutToZeroOnDay": 128,
+        "atSupportCut": {
+          "day": 127,
+          "cash": 4033.22,
+          "customers": 254,
+          "adSpend": 12.77,
+          "budgets": {
+            "search": 0,
+            "social": 9.15,
+            "display": 3.62
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 380,
+          "cash": -27.99,
+          "customers": 88,
+          "adSpend": 0,
+          "budgets": {
+            "search": 0,
+            "social": 0,
+            "display": 0
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 577,
+          "satisfaction": 40.24
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 7356.43,
+          "supportCost": 7980,
+          "revenue": 60465.03,
+          "newCustomers": 546,
+          "churned": 512,
+          "paidLeads": 267,
+          "leads": 12055
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 48830,
+          "supportCost": 25690,
+          "revenue": 257845.46,
+          "newCustomers": 2603,
+          "churned": 1001,
+          "paidLeads": 1416,
+          "leads": 38881
+        },
+        "weeks": [
+          {
+            "day": 324,
+            "ceo": {
+              "day": 324,
+              "cash": 2893.06,
+              "customers": 125,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 494,
+              "satisfaction": 40.23
+            },
+            "alternativa": {
+              "day": 324,
+              "cash": 68071.95,
+              "customers": 1501,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 331,
+            "ceo": {
+              "day": 331,
+              "cash": 2604.23,
+              "customers": 134,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 505,
+              "satisfaction": 40.23
+            },
+            "alternativa": {
+              "day": 331,
+              "cash": 71567.12,
+              "customers": 1531,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 338,
+            "ceo": {
+              "day": 338,
+              "cash": 2321.13,
+              "customers": 127,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 517,
+              "satisfaction": 40.23
+            },
+            "alternativa": {
+              "day": 338,
+              "cash": 75096.74,
+              "customers": 1552,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 345,
+            "ceo": {
+              "day": 345,
+              "cash": 2015.56,
+              "customers": 124,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 522,
+              "satisfaction": 40.23
+            },
+            "alternativa": {
+              "day": 345,
+              "cash": 78751.67,
+              "customers": 1585,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 352,
+            "ceo": {
+              "day": 352,
+              "cash": 1681.06,
+              "customers": 113,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 534,
+              "satisfaction": 40.24
+            },
+            "alternativa": {
+              "day": 352,
+              "cash": 82603.57,
+              "customers": 1597,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 359,
+            "ceo": {
+              "day": 359,
+              "cash": 1293.64,
+              "customers": 104,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 548,
+              "satisfaction": 40.24
+            },
+            "alternativa": {
+              "day": 359,
+              "cash": 86484.93,
+              "customers": 1587,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 12,
+              "satisfaction": 74.27
+            }
+          },
+          {
+            "day": 366,
+            "ceo": {
+              "day": 366,
+              "cash": 876.36,
+              "customers": 99,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 565,
+              "satisfaction": 40.24
+            },
+            "alternativa": {
+              "day": 366,
+              "cash": 90437.9,
+              "customers": 1576,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 13,
+              "satisfaction": 73.82
+            }
+          },
+          {
+            "day": 373,
+            "ceo": {
+              "day": 373,
+              "cash": 439.49,
+              "customers": 93,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 574,
+              "satisfaction": 40.24
+            },
+            "alternativa": {
+              "day": 373,
+              "cash": 94501.26,
+              "customers": 1605,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.44
+            }
+          },
+          {
+            "day": 380,
+            "ceo": {
+              "day": 380,
+              "cash": -27.99,
+              "customers": 88,
+              "adSpend": 0,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 577,
+              "satisfaction": 40.24
+            },
+            "alternativa": {
+              "day": 380,
+              "cash": 98656.69,
+              "customers": 1609,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.73
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-11-29",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-12-20",
+            "skill": "crisi-reputazione",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "crisi"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 22,
+          "rimborsi-dovuti": 13,
+          "contenuto-settimanale": 3,
+          "fidelizzazione": 1,
+          "crisi-reputazione": 3,
+          "riattivazione-clienti": 9,
+          "protezione-cassa": 3,
+          "calo-domanda": 1,
+          "guasto": 1
+        }
+      }
+    },
+    {
+      "world": "saas-12",
+      "model": "saas",
+      "index": 12,
+      "worldSeed": "b1d62b56bfd876cb6c55953cc616ebf4",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 57601.77,
+        "decisions": 51,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 333,
+        "finalCash": 0,
+        "revenue": 57601.77,
+        "decisions": 51,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 4332.62
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 9909.32
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 10281.47
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 9,
+        "best": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1.2x",
+          "price": 34.8,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1.2x (34.8), assistenza 1",
+          "finalCash": 133499.83,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 358040.95
+        },
+        "bestAtBasePrice": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 120192.06,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 20% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 38570.36
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 75278.21
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 75742.04
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 96188.84
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 99898.81
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 106028.93
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 122615.98
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 120192.06
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 133499.83
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (9 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 613,
+        "grid": 624
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 100% social, prezzo 1.2x (34.8), assistenza 1",
+        "alternativeMinCash": 3844.17,
+        "supportCutToZeroOnDay": 113,
+        "atSupportCut": {
+          "day": 112,
+          "cash": 4249.57,
+          "customers": 217,
+          "adSpend": 11.09,
+          "budgets": {
+            "search": 7.11,
+            "social": 0,
+            "display": 3.98
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 333,
+          "cash": -48.11,
+          "customers": 102,
+          "adSpend": 0.04,
+          "budgets": {
+            "search": 0,
+            "social": 0,
+            "display": 0.04
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 625,
+          "satisfaction": 40
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 7250.49,
+          "supportCost": 6930,
+          "revenue": 57555.38,
+          "newCustomers": 654,
+          "churned": 598,
+          "paidLeads": 233,
+          "leads": 12181
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 42720,
+          "supportCost": 22400,
+          "revenue": 169774.12,
+          "newCustomers": 1264,
+          "churned": 568,
+          "paidLeads": 1105,
+          "leads": 30230
+        },
+        "weeks": [
+          {
+            "day": 277,
+            "ceo": {
+              "day": 277,
+              "cash": 3422.9,
+              "customers": 168,
+              "adSpend": 4.3,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 4.3
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 509,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 277,
+              "cash": 32814.65,
+              "customers": 699,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 284,
+            "ceo": {
+              "day": 284,
+              "cash": 3133.35,
+              "customers": 160,
+              "adSpend": 4.3,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 4.3
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 533,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 284,
+              "cash": 35103.72,
+              "customers": 707,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 291,
+            "ceo": {
+              "day": 291,
+              "cash": 2724.83,
+              "customers": 145,
+              "adSpend": 4.3,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 4.3
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 554,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 291,
+              "cash": 37171.99,
+              "customers": 700,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 298,
+            "ceo": {
+              "day": 298,
+              "cash": 2357.18,
+              "customers": 153,
+              "adSpend": 1.72,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 1.72
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 570,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 298,
+              "cash": 39330.4,
+              "customers": 707,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 305,
+            "ceo": {
+              "day": 305,
+              "cash": 1981.14,
+              "customers": 142,
+              "adSpend": 1.46,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 1.46
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 582,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 305,
+              "cash": 41504.29,
+              "customers": 701,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 312,
+            "ceo": {
+              "day": 312,
+              "cash": 1555.93,
+              "customers": 133,
+              "adSpend": 0.58,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0.58
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 592,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 312,
+              "cash": 43666.57,
+              "customers": 703,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 319,
+            "ceo": {
+              "day": 319,
+              "cash": 1071.57,
+              "customers": 119,
+              "adSpend": 0.23,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0.23
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 598,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 319,
+              "cash": 45860.75,
+              "customers": 707,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 326,
+            "ceo": {
+              "day": 326,
+              "cash": 535.62,
+              "customers": 112,
+              "adSpend": 0.09,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0.09
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 602,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 326,
+              "cash": 48081.09,
+              "customers": 709,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 333,
+            "ceo": {
+              "day": 333,
+              "cash": -48.11,
+              "customers": 102,
+              "adSpend": 0.04,
+              "budgets": {
+                "search": 0,
+                "social": 0,
+                "display": 0.04
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 625,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 333,
+              "cash": 50299.21,
+              "customers": 703,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 34.8,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-10-20",
+            "skill": "rimborsi-dovuti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "29 €"
+          },
+          {
+            "on": "2027-10-20",
+            "skill": "crisi-reputazione",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "crisi"
+          },
+          {
+            "on": "2027-10-23",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"display\":1.72}"
+          },
+          {
+            "on": "2027-10-25",
+            "skill": "riattivazione-clienti",
+            "status": "verificata",
+            "verdict": "smentita",
+            "action": "riattivazione"
+          },
+          {
+            "on": "2027-10-27",
+            "skill": "crisi-reputazione",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "crisi"
+          },
+          {
+            "on": "2027-10-28",
+            "skill": "rimborsi-dovuti",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "29 €"
+          },
+          {
+            "on": "2027-11-01",
+            "skill": "calo-domanda",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"display\":1.46}"
+          },
+          {
+            "on": "2027-11-09",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"display\":0.58}"
+          },
+          {
+            "on": "2027-11-19",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"display\":0.23}"
+          },
+          {
+            "on": "2027-11-26",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"display\":0.09}"
+          },
+          {
+            "on": "2027-12-03",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"display\":0.04}"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 16,
+          "rimborsi-dovuti": 18,
+          "fidelizzazione": 1,
+          "protezione-cassa": 8,
+          "riattivazione-clienti": 4,
+          "contenuto-settimanale": 1,
+          "crisi-reputazione": 2,
+          "calo-domanda": 1
+        }
+      }
+    },
+    {
+      "world": "saas-13",
+      "model": "saas",
+      "index": 13,
+      "worldSeed": "64e4cbb2245c1209b9c2baf657789da1",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 64528.88,
+        "decisions": 70,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 390,
+        "finalCash": 0,
+        "revenue": 64528.88,
+        "decisions": 70,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 5364.99
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 14120.13
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 28806.66
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 14,
+        "best": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "0.8x",
+          "price": 23.2,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+          "finalCash": 194676.41,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 442149.21
+        },
+        "bestAtBasePrice": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 184679.58,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 20% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 64760.6
+          },
+          {
+            "label": "pubblicità 35% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 102717.59
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 121421.44
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 113712.85
+          },
+          {
+            "label": "pubblicità 50% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 130880.33
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 158526.6
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 152596.85
+          },
+          {
+            "label": "pubblicità 75% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 151458.76
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 187468.18
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 176675.15
+          },
+          {
+            "label": "pubblicità 100% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 156181.5
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 194676.41
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 184679.58
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 1.2x (34.8), assistenza 1",
+            "finalCash": 132169.73
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (14 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 1080,
+        "grid": 966
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+        "alternativeMinCash": 4148.23,
+        "supportCutToZeroOnDay": 139,
+        "atSupportCut": {
+          "day": 138,
+          "cash": 4094.79,
+          "customers": 252,
+          "adSpend": 30,
+          "budgets": {
+            "search": 15,
+            "social": 15,
+            "display": 0
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75
+        },
+        "atFailure": {
+          "day": 390,
+          "cash": -44.29,
+          "customers": 107,
+          "adSpend": 0.02,
+          "budgets": {
+            "search": 0,
+            "social": 0.02,
+            "display": 0
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 572,
+          "satisfaction": 40
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 11481.64,
+          "supportCost": 8750,
+          "revenue": 64456.37,
+          "newCustomers": 624,
+          "churned": 533,
+          "paidLeads": 366,
+          "leads": 14575
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 50130,
+          "supportCost": 26390,
+          "revenue": 243525.73,
+          "newCustomers": 2582,
+          "churned": 888,
+          "paidLeads": 1116,
+          "leads": 39464
+        },
+        "weeks": [
+          {
+            "day": 334,
+            "ceo": {
+              "day": 334,
+              "cash": 2417.81,
+              "customers": 132,
+              "adSpend": 3.72,
+              "budgets": {
+                "search": 0,
+                "social": 3.72,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 500,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 334,
+              "cash": 58221.89,
+              "customers": 1456,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 341,
+            "ceo": {
+              "day": 341,
+              "cash": 2185.59,
+              "customers": 127,
+              "adSpend": 1.49,
+              "budgets": {
+                "search": 0,
+                "social": 1.49,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 506,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 341,
+              "cash": 62202.13,
+              "customers": 1471,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 348,
+            "ceo": {
+              "day": 348,
+              "cash": 1917.75,
+              "customers": 124,
+              "adSpend": 1.49,
+              "budgets": {
+                "search": 0,
+                "social": 1.49,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 519,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 348,
+              "cash": 66295.72,
+              "customers": 1494,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 355,
+            "ceo": {
+              "day": 355,
+              "cash": 1631.48,
+              "customers": 124,
+              "adSpend": 1.49,
+              "budgets": {
+                "search": 0,
+                "social": 1.49,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 529,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 355,
+              "cash": 70209.94,
+              "customers": 1520,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 362,
+            "ceo": {
+              "day": 362,
+              "cash": 1327.55,
+              "customers": 118,
+              "adSpend": 0.6,
+              "budgets": {
+                "search": 0,
+                "social": 0.6,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 533,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 362,
+              "cash": 74237.22,
+              "customers": 1556,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 369,
+            "ceo": {
+              "day": 369,
+              "cash": 1011.12,
+              "customers": 118,
+              "adSpend": 0.24,
+              "budgets": {
+                "search": 0,
+                "social": 0.24,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 536,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 369,
+              "cash": 78389.4,
+              "customers": 1585,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 376,
+            "ceo": {
+              "day": 376,
+              "cash": 676.95,
+              "customers": 112,
+              "adSpend": 0.1,
+              "budgets": {
+                "search": 0,
+                "social": 0.1,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 550,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 376,
+              "cash": 82736.36,
+              "customers": 1623,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 383,
+            "ceo": {
+              "day": 383,
+              "cash": 322.73,
+              "customers": 107,
+              "adSpend": 0.04,
+              "budgets": {
+                "search": 0,
+                "social": 0.04,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 561,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 383,
+              "cash": 87255.48,
+              "customers": 1659,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 390,
+            "ceo": {
+              "day": 390,
+              "cash": -44.29,
+              "customers": 107,
+              "adSpend": 0.02,
+              "budgets": {
+                "search": 0,
+                "social": 0.02,
+                "display": 0
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 572,
+              "satisfaction": 40
+            },
+            "alternativa": {
+              "day": 390,
+              "cash": 91896.14,
+              "customers": 1702,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-12-05",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"social\":1.49}"
+          },
+          {
+            "on": "2027-12-26",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"social\":0.6}"
+          },
+          {
+            "on": "2028-01-08",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"social\":0.24}"
+          },
+          {
+            "on": "2028-01-15",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"social\":0.1}"
+          },
+          {
+            "on": "2028-01-16",
+            "skill": "crisi-reputazione",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "crisi"
+          },
+          {
+            "on": "2028-01-22",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"social\":0.04}"
+          },
+          {
+            "on": "2028-01-29",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"social\":0.02}"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 29,
+          "contenuto-settimanale": 4,
+          "rimborsi-dovuti": 10,
+          "fidelizzazione": 1,
+          "riattivazione-clienti": 5,
+          "protezione-cassa": 10,
+          "crisi-reputazione": 5,
+          "calo-domanda": 5,
+          "referral": 1
+        }
+      }
+    },
+    {
+      "world": "saas-15",
+      "model": "saas",
+      "index": 15,
+      "worldSeed": "eb7acd032f4704c0f128d4901ceecb63",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 53707.01,
+        "decisions": 49,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 361,
+        "finalCash": 0,
+        "revenue": 53707.01,
+        "decisions": 49,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 5048.95
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 9655.09
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 10263.09
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 14,
+        "best": {
+          "adPct": 100,
+          "allocation": "social",
+          "priceLevel": "0.8x",
+          "price": 23.2,
+          "support": 1,
+          "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+          "finalCash": 292493.67,
+          "bankrupt": false,
+          "survivedDays": 540,
+          "revenue": 583230.93
+        },
+        "bestAtBasePrice": {
+          "adPct": 50,
+          "allocation": "social",
+          "priceLevel": "1x",
+          "price": 29,
+          "support": 1,
+          "label": "pubblicità 50% social, prezzo 1x (29), assistenza 1",
+          "finalCash": 206098.84,
+          "bankrupt": false,
+          "survivedDays": 540
+        },
+        "survivingCombos": [
+          {
+            "label": "pubblicità 35% social, prezzo min (17.4), assistenza 0",
+            "finalCash": 3963.92
+          },
+          {
+            "label": "pubblicità 35% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 162958.03
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 0.8x (23.2), assistenza 0",
+            "finalCash": 4340.44
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 184293.91
+          },
+          {
+            "label": "pubblicità 35% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 156156.59
+          },
+          {
+            "label": "pubblicità 50% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 210640.01
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 0",
+            "finalCash": 6852.33
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 238415.58
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1x (29), assistenza 0",
+            "finalCash": 193.27
+          },
+          {
+            "label": "pubblicità 50% social, prezzo 1x (29), assistenza 1",
+            "finalCash": 206098.84
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 0",
+            "finalCash": 11900.8
+          },
+          {
+            "label": "pubblicità 75% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 286015.49
+          },
+          {
+            "label": "pubblicità 100% social, prezzo min (17.4), assistenza 1",
+            "finalCash": 252434.91
+          },
+          {
+            "label": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+            "finalCash": 292493.67
+          }
+        ]
+      },
+      "classification": "evitabile",
+      "avoidableBy": [
+        "griglia (14 combinazioni su 480)"
+      ],
+      "timingMs": {
+        "ceo": 723,
+        "grid": 704
+      },
+      "diagnosis": {
+        "alternative": "pubblicità 100% social, prezzo 0.8x (23.2), assistenza 1",
+        "alternativeMinCash": 1622.19,
+        "supportCutToZeroOnDay": 110,
+        "atSupportCut": {
+          "day": 109,
+          "cash": 3798.11,
+          "customers": 170,
+          "adSpend": 4.78,
+          "budgets": {
+            "search": 3.02,
+            "social": 0,
+            "display": 1.76
+          },
+          "price": 29,
+          "supportCostPerDay": 70,
+          "backlog": 0,
+          "satisfaction": 75.55
+        },
+        "atFailure": {
+          "day": 361,
+          "cash": -10.22,
+          "customers": 119,
+          "adSpend": 0.04,
+          "budgets": {
+            "search": 0.02,
+            "social": 0,
+            "display": 0.02
+          },
+          "price": 29,
+          "supportCostPerDay": 0,
+          "backlog": 604,
+          "satisfaction": 40.55
+        },
+        "ceoTotalsFrom14": {
+          "adSpend": 6006.69,
+          "supportCost": 6720,
+          "revenue": 53634.5,
+          "newCustomers": 376,
+          "churned": 270,
+          "paidLeads": 173,
+          "leads": 8074
+        },
+        "alternativeTotalsSameDays": {
+          "adSpend": 46360,
+          "supportCost": 24360,
+          "revenue": 257479.13,
+          "newCustomers": 2403,
+          "churned": 529,
+          "paidLeads": 1150,
+          "leads": 37648
+        },
+        "weeks": [
+          {
+            "day": 305,
+            "ceo": {
+              "day": 305,
+              "cash": 2588.38,
+              "customers": 149,
+              "adSpend": 4.21,
+              "budgets": {
+                "search": 2.27,
+                "social": 0,
+                "display": 1.94
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 523,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 305,
+              "cash": 64855.85,
+              "customers": 1583,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.96
+            }
+          },
+          {
+            "day": 312,
+            "ceo": {
+              "day": 312,
+              "cash": 2322.11,
+              "customers": 142,
+              "adSpend": 4.21,
+              "budgets": {
+                "search": 2.27,
+                "social": 0,
+                "display": 1.94
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 533,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 312,
+              "cash": 68915.91,
+              "customers": 1585,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.98
+            }
+          },
+          {
+            "day": 319,
+            "ceo": {
+              "day": 319,
+              "cash": 2037.28,
+              "customers": 140,
+              "adSpend": 1.69,
+              "budgets": {
+                "search": 0.91,
+                "social": 0,
+                "display": 0.78
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 540,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 319,
+              "cash": 73073.37,
+              "customers": 1598,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 74.99
+            }
+          },
+          {
+            "day": 326,
+            "ceo": {
+              "day": 326,
+              "cash": 1749.46,
+              "customers": 137,
+              "adSpend": 1.69,
+              "budgets": {
+                "search": 0.91,
+                "social": 0,
+                "display": 0.78
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 555,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 326,
+              "cash": 77333.84,
+              "customers": 1608,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 333,
+            "ceo": {
+              "day": 333,
+              "cash": 1435.53,
+              "customers": 129,
+              "adSpend": 1.69,
+              "budgets": {
+                "search": 0.91,
+                "social": 0,
+                "display": 0.78
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 567,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 333,
+              "cash": 81723.05,
+              "customers": 1637,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 340,
+            "ceo": {
+              "day": 340,
+              "cash": 1094.33,
+              "customers": 125,
+              "adSpend": 0.67,
+              "budgets": {
+                "search": 0.36,
+                "social": 0,
+                "display": 0.31
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 576,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 340,
+              "cash": 86279.66,
+              "customers": 1681,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 347,
+            "ceo": {
+              "day": 347,
+              "cash": 740.07,
+              "customers": 121,
+              "adSpend": 0.26,
+              "budgets": {
+                "search": 0.14,
+                "social": 0,
+                "display": 0.12
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 587,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 347,
+              "cash": 91098.39,
+              "customers": 1747,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 354,
+            "ceo": {
+              "day": 354,
+              "cash": 379.09,
+              "customers": 121,
+              "adSpend": 0.11,
+              "budgets": {
+                "search": 0.06,
+                "social": 0,
+                "display": 0.05
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 593,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 354,
+              "cash": 96274.52,
+              "customers": 1825,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          },
+          {
+            "day": 361,
+            "ceo": {
+              "day": 361,
+              "cash": -10.22,
+              "customers": 119,
+              "adSpend": 0.04,
+              "budgets": {
+                "search": 0.02,
+                "social": 0,
+                "display": 0.02
+              },
+              "price": 29,
+              "supportCostPerDay": 0,
+              "backlog": 604,
+              "satisfaction": 40.55
+            },
+            "alternativa": {
+              "day": 361,
+              "cash": 101449.67,
+              "customers": 1883,
+              "adSpend": 130,
+              "budgets": {
+                "search": 0,
+                "social": 200,
+                "display": 0
+              },
+              "price": 23.2,
+              "supportCostPerDay": 70,
+              "backlog": 0,
+              "satisfaction": 75
+            }
+          }
+        ],
+        "decisionsBeforeFailure": [
+          {
+            "on": "2027-11-19",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.91,\"display\":0.78}"
+          },
+          {
+            "on": "2027-12-05",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.36,\"display\":0.31}"
+          },
+          {
+            "on": "2027-12-13",
+            "skill": "protezione-cassa",
+            "status": "verificata",
+            "verdict": "confermata",
+            "action": "budget {\"search\":0.14,\"display\":0.12}"
+          },
+          {
+            "on": "2027-12-20",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.06,\"display\":0.05}"
+          },
+          {
+            "on": "2027-12-27",
+            "skill": "protezione-cassa",
+            "status": "eseguita",
+            "verdict": null,
+            "action": "budget {\"search\":0.02,\"display\":0.02}"
+          }
+        ],
+        "skillCounts": {
+          "allocazione-pubblicitaria": 19,
+          "contenuto-settimanale": 3,
+          "guasto": 1,
+          "rimborsi-dovuti": 4,
+          "protezione-cassa": 9,
+          "crisi-reputazione": 5,
+          "riattivazione-clienti": 5,
+          "fidelizzazione": 1,
+          "calo-domanda": 2
+        }
+      }
+    },
+    {
+      "world": "ecommerce-1",
+      "model": "ecommerce",
+      "index": 1,
+      "worldSeed": "0eac38f7116f3526b0c3a5c0054267f6",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 34704,
+        "decisions": 49,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 195,
+        "finalCash": 0,
+        "revenue": 34704,
+        "decisions": 49,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 4896
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 21744
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 19248
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 0,
+        "best": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 242,
+          "revenue": 5088
+        },
+        "bestAtBasePrice": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 242
+        },
+        "survivingCombos": []
+      },
+      "classification": "non evitabile entro le alternative provate",
+      "avoidableBy": [],
+      "timingMs": {
+        "ceo": 463,
+        "grid": 646
+      }
+    },
+    {
+      "world": "ecommerce-6",
+      "model": "ecommerce",
+      "index": 6,
+      "worldSeed": "326cc8d752f7f5191d72a4f81186794a",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 73440,
+        "decisions": 66,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 291,
+        "finalCash": 0,
+        "revenue": 73440,
+        "decisions": 66,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 8448
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 42240
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 35520
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 0,
+        "best": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 285,
+          "revenue": 8592
+        },
+        "bestAtBasePrice": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 285
+        },
+        "survivingCombos": []
+      },
+      "classification": "non evitabile entro le alternative provate",
+      "avoidableBy": [],
+      "timingMs": {
+        "ceo": 714,
+        "grid": 611
+      }
+    },
+    {
+      "world": "ecommerce-9",
+      "model": "ecommerce",
+      "index": 9,
+      "worldSeed": "05db8665898e985de85066f96fdf6318",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 40656,
+        "decisions": 44,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 217,
+        "finalCash": 0,
+        "revenue": 40656,
+        "decisions": 44,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 11376
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 46512
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 33264
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 0,
+        "best": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 305,
+          "revenue": 12192
+        },
+        "bestAtBasePrice": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 305
+        },
+        "survivingCombos": []
+      },
+      "classification": "non evitabile entro le alternative provate",
+      "avoidableBy": [],
+      "timingMs": {
+        "ceo": 464,
+        "grid": 695
+      }
+    },
+    {
+      "world": "ecommerce-15",
+      "model": "ecommerce",
+      "index": 15,
+      "worldSeed": "f96102edf41f45bc02589f0e8dbab64c",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 37252.8,
+        "decisions": 57,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 240,
+        "finalCash": 0,
+        "revenue": 37252.8,
+        "decisions": 57,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 7200
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 24144
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 23424
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 0,
+        "best": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 302,
+          "revenue": 7152
+        },
+        "bestAtBasePrice": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 302
+        },
+        "survivingCombos": []
+      },
+      "classification": "non evitabile entro le alternative provate",
+      "avoidableBy": [],
+      "timingMs": {
+        "ceo": 614,
+        "grid": 654
+      }
+    },
+    {
+      "world": "ecommerce-17",
+      "model": "ecommerce",
+      "index": 17,
+      "worldSeed": "02bb3faa12febbd9a46d0573c1545ba7",
+      "file": {
+        "bankrupt": true,
+        "finalCash": 0,
+        "revenue": 42638.4,
+        "decisions": 65,
+        "bankruptDay": "N/D (il file del collaudo non registra il giorno)",
+        "baselines": {
+          "nulla": 0,
+          "costante": 0,
+          "avida": 0
+        }
+      },
+      "ceo": {
+        "bankrupt": true,
+        "bankruptDay": 245,
+        "finalCash": 0,
+        "revenue": 42638.4,
+        "decisions": 65,
+        "reproduced": true
+      },
+      "rules": {
+        "nulla": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 6576
+        },
+        "costante": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 29136
+        },
+        "avida": {
+          "bankrupt": true,
+          "finalCash": 0,
+          "revenue": 23040
+        }
+      },
+      "bestRule": {
+        "name": "nulla",
+        "survives": false,
+        "finalCash": 0
+      },
+      "grid": {
+        "combinations": 480,
+        "survivors": 0,
+        "best": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 344,
+          "revenue": 8400
+        },
+        "bestAtBasePrice": {
+          "adPct": 0,
+          "allocation": "uniforme",
+          "priceLevel": "1x",
+          "price": 48,
+          "support": 0,
+          "label": "pubblicità 0% uniforme, prezzo 1x (48), assistenza 0",
+          "finalCash": 0,
+          "bankrupt": true,
+          "survivedDays": 344
+        },
+        "survivingCombos": []
+      },
+      "classification": "non evitabile entro le alternative provate",
+      "avoidableBy": [],
+      "timingMs": {
+        "ceo": 662,
+        "grid": 780
+      }
+    }
+  ],
+  "correction": {
+    "label": "SIMULATO",
+    "engine": "copia di prova di src/ con docs/collaudo/finale/simulato/prova-C-correzione.diff applicato",
+    "worlds": 60,
+    "failedBefore": [
+      "saas-5",
+      "saas-6",
+      "saas-8",
+      "saas-11",
+      "saas-12",
+      "saas-13",
+      "saas-15",
+      "ecommerce-1",
+      "ecommerce-6",
+      "ecommerce-9",
+      "ecommerce-15",
+      "ecommerce-17"
+    ],
+    "failedAfter": [
+      "saas-5",
+      "saas-6",
+      "saas-8",
+      "ecommerce-1",
+      "ecommerce-6",
+      "ecommerce-9",
+      "ecommerce-15",
+      "ecommerce-17"
+    ],
+    "rescued": [
+      "saas-11",
+      "saas-12",
+      "saas-13",
+      "saas-15"
+    ],
+    "newFailures": [],
+    "lowerFinalCash": [
+      {
+        "world": "ecommerce-11",
+        "before": 4260.7,
+        "after": 1958.29
+      }
+    ],
+    "higherFinalCash": 4,
+    "unchanged": 47,
+    "laterFailure": [
+      {
+        "world": "ecommerce-9",
+        "before": 217,
+        "after": 225
+      },
+      {
+        "world": "ecommerce-17",
+        "before": 245,
+        "after": 257
+      }
+    ],
+    "earlierFailure": [
+      {
+        "world": "ecommerce-1",
+        "before": 195,
+        "after": 190
+      },
+      {
+        "world": "ecommerce-6",
+        "before": 291,
+        "after": 289
+      }
+    ],
+    "derailmentsAfter": 0,
+    "rows": [
+      {
+        "world": "saas-0",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 187997.87,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 187997.87,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-1",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 320072.68,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 320072.68,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-2",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 305240.05,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 519625.1,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-3",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 393961.09,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 393961.09,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-4",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 171616.27,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 171616.27,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-5",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 150,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 150,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-6",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 161,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 161,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-7",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 152944.52,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 218214.77,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-8",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 213,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 213,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-9",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 480288.27,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 739812.14,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-10",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 688369.37,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 688369.37,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-11",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 380,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 53036,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-12",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 333,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 4898.21,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-13",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 390,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 101314.75,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-14",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 488681.84,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 488681.84,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-15",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 361,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 5021.96,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-16",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 309366.9,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 309366.9,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-17",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 544586.35,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 544586.35,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-18",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 315709.02,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 315709.02,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "saas-19",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 380528.58,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 425882.34,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-0",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 230386.45,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 230386.45,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-1",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 195,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 190,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-2",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 186851.82,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 186851.82,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-3",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 133919.52,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 133919.52,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-4",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 225637.74,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 225637.74,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-5",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 234674.86,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 234674.86,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-6",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 291,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 289,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-7",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 267557.12,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 267557.12,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-8",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 119926.91,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 119926.91,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-9",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 217,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 225,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-10",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 381714.05,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 381714.05,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-11",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 4260.7,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 1958.29,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-12",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 224696.62,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 224696.62,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-13",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 183258.95,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 183258.95,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-14",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 237142.37,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 237142.37,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-15",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 240,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 240,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-16",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 162842.2,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 162842.2,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-17",
+        "before": {
+          "bankrupt": true,
+          "bankruptDay": 245,
+          "finalCash": 0,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": true,
+          "bankruptDay": 257,
+          "finalCash": 0,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-18",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 202561.62,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 202561.62,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "ecommerce-19",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 144308.63,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 144308.63,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-0",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 427737.68,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 427737.68,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-1",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 248883.79,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 248883.79,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-2",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 234893.32,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 234893.32,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-3",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 392279,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 392279,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-4",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 256641.86,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 256641.86,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-5",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 241710.13,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 241710.13,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-6",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 282112.43,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 282112.43,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-7",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 388753.67,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 388753.67,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-8",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 364237.13,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 364237.13,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-9",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 111728.26,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 111728.26,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-10",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 268983.89,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 268983.89,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-11",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 276621.3,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 276621.3,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-12",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 343820.45,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 343820.45,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-13",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 358404.52,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 358404.52,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-14",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 194682.71,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 194682.71,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-15",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 284804.79,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 284804.79,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-16",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 257724.72,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 257724.72,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-17",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 401720.11,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 401720.11,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-18",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 313896.56,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 313896.56,
+          "derailments": 0
+        }
+      },
+      {
+        "world": "services-19",
+        "before": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 195491.71,
+          "derailments": 0
+        },
+        "after": {
+          "bankrupt": false,
+          "bankruptDay": null,
+          "finalCash": 195491.71,
+          "derailments": 0
+        }
+      }
+    ]
+  },
+  "timings": {
+    "failedWorldsMs": 15635,
+    "sixtyWorldsBothEnginesMs": 299657,
+    "totalMs": 315302
+  }
+}
