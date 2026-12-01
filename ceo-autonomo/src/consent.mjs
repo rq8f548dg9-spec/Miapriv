@@ -18,7 +18,12 @@ export function listContacts(ctx) {
   return ctx.read(FILE, { contacts: [] }).contacts
 }
 
-const normEmail = e => (e ? String(e).trim().toLowerCase() : null)
+/** Indirizzo per il confronto: minuscole, senza "+etichetta" (mario+news@ è mario@). */
+const normEmail = e => {
+  if (!e) return null
+  const [local, domain] = String(e).trim().toLowerCase().split('@')
+  return domain ? `${local.split('+')[0]}@${domain}` : local
+}
 
 export function addContact(ctx, { id, email, basis, evidence, recordedOn = null }) {
   if (!BASES.includes(basis)) throw new Refusal(`base lecita mancante o non valida per ${id}: una fra ${BASES.join(', ')}`, 'consenso')

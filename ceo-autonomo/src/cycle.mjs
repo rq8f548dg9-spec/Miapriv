@@ -15,12 +15,13 @@ import { loadMandate } from './mandate.mjs'
 import { learn, readMemory } from './memory.mjs'
 import { addDays, CORE_METRICS, metricsView } from './metrics.mjs'
 import { addOwnerItem, ownerApproved, ownerItems } from './owner.mjs'
+import { ownerFingerprint } from './owner-key.mjs'
 import { buildReport } from './report.mjs'
 import { readReviewState, reviewPublished, reviewStrategy } from './review.mjs'
 import { syncSources } from './sources.mjs'
 import { addTask } from './tasks.mjs'
 import { calibrateTwin, duePredictions, predict, scorePrediction, twinParams, twinStatus } from './twin.mjs'
-import { ND, Refusal } from './util.mjs'
+import { localDate, ND, Refusal } from './util.mjs'
 import { viewFromMetrics } from './view.mjs'
 
 export const PHASES = ['sincronizza', 'verifica', 'revisione', 'decidi', 'agisci', 'rapporto']
@@ -118,7 +119,7 @@ const PHASE_RUN = {
     out.executed = []
     for (const d of listDecisions(ctx).filter(x => x.status === 'registrata' || x.status === 'approvata-proprietario')) {
       // Lo stato "approvata" nel file non basta: serve la risposta del proprietario, firmata se l'azienda è reale.
-      if (d.status === 'approvata-proprietario' && !ownerApproved(ctx, d.id)) {
+      if (d.status === 'approvata-proprietario' && !ownerApproved(ctx, d)) {
         updateDecision(ctx, d.id, { status: 'bloccata', execution: { on: asOf, reason: 'approvazione del proprietario non verificabile' } })
         out.executed.push({ id: d.id, status: 'bloccata' })
         continue
@@ -171,13 +172,14 @@ export function runCycle(ctx, { asOf, stopAfter = null }) {
 export function resumeSummary(root) {
   const ids = listCompanies(root)
   if (!ids.length) return 'CEO autonomo: nessuna azienda affidata. Quando il proprietario ne affida una, il primo atto è il colloquio per il mandato (node bin/ceo.mjs colloquio <id>).'
-  const lines = [`CEO autonomo — dati in ${dataRoot(root)}`]
+  const key = ownerFingerprint(root)
+  const lines = [`CEO autonomo — dati in ${dataRoot(root)}`, key ? `Chiave di firma del proprietario: impronta ${key}.` : 'Nessuna chiave di firma del proprietario: la crea solo lui, dal suo terminale (node bin/ceo.mjs owner chiave).']
   for (const id of ids) {
     const ctx = openCompany(root, id)
     const st = cycleState(ctx)
     const m = loadMandate(ctx)
     const waiting = ownerItems(ctx).filter(i => i.status !== 'risolta').length
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localDate()
     const due = dueDecisions(ctx, today).length
     const where = st.next ? `ciclo del ${st.asOf} interrotto: riprende da "${st.next}" (fatte: ${st.done.join(', ') || 'nessuna'})` : `ultimo ciclo completo: ${st.completed.at(-1) ?? 'nessuno'}`
     lines.push(`- ${id} (${ctx.kind}): mandato ${m.status}; ${where}; decisioni da verificare ${due}; voci per il proprietario aperte ${waiting}.`)

@@ -8,7 +8,7 @@
  * blocca le azioni finché il proprietario non lo riapprova.
  */
 
-import { mandateMessage, ownerVerify } from './owner-key.mjs'
+import { mandateMessage, ownerKeyExists, ownerVerify } from './owner-key.mjs'
 import { canonical, Refusal, sha256 } from './util.mjs'
 
 const FILE = 'mandate.json'
@@ -77,17 +77,27 @@ export function approveMandate(ctx, { by, confirm, note = '', signature = null }
   const errors = validate(data.mandate)
   if (errors.length) throw new Refusal(`mandato non valido: ${errors.join('; ')}`, 'mandato')
   const hash = sha256(canonical(data.mandate))
+  const version = nextMandateVersion(ctx)
   // Un'azienda reale si affida solo con la firma del proprietario: un hash ricalcolato non basta.
-  if (needsSignature(ctx) && !ownerVerify(ctx.root, mandateMessage(ctx.id, hash), signature)) throw new Refusal('approvazione senza firma valida del proprietario', 'firma')
+  if (needsSignature(ctx) && !ownerVerify(ctx.root, mandateMessage(ctx.id, ctx.kind, version, hash), signature)) throw new Refusal('approvazione senza firma valida del proprietario', 'firma')
   const approvedAt = new Date().toISOString()
-  ctx.write(FILE, { ...data, status: 'approvato', approvedAt, approvedBy: OWNER, hash })
-  ctx.append(APPROVALS, { hash, approvedAt, by: OWNER, note, signature })
-  return { hash, approvedAt, signed: Boolean(signature) }
+  ctx.write(FILE, { ...data, status: 'approvato', approvedAt, approvedBy: OWNER, hash, version })
+  ctx.append(APPROVALS, { hash, version, kind: ctx.kind, approvedAt, by: OWNER, note, signature })
+  return { hash, version, approvedAt, signed: Boolean(signature) }
 }
 
-/** Le aziende reali richiedono la firma; prova e simulate no (sono collaudi dichiarati). */
+/** La versione che avrà la prossima approvazione: cresce sempre, così un mandato vecchio non torna valido. */
+export function nextMandateVersion(ctx) {
+  return ctx.lines(APPROVALS).reduce((max, a) => Math.max(max, a.version ?? 0), 0) + 1
+}
+
+/**
+ * Serve la firma per ogni azienda che non sia di prova o simulata (un tipo
+ * sconosciuto vale come reale), e per tutte appena il proprietario ha una
+ * chiave: declassare un'azienda non toglie la firma.
+ */
 export function needsSignature(ctx) {
-  return ctx.kind === 'reale'
+  return !['prova', 'simulata'].includes(ctx.kind) || ownerKeyExists(ctx.root)
 }
 
 export function loadMandate(ctx) {
@@ -97,8 +107,12 @@ export function loadMandate(ctx) {
   const last = ctx.lines(APPROVALS).at(-1)
   const intact = data.hash === sha256(canonical(data.mandate)) && last?.hash === data.hash
   if (!intact) return { status: 'alterato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt }
-  if (needsSignature(ctx) && !ownerVerify(ctx.root, mandateMessage(ctx.id, data.hash), last.signature)) return { status: 'non-firmato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt }
-  return { status: 'approvato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt, signed: Boolean(last.signature) }
+  const versions = ctx.lines(APPROVALS).map(a => a.version ?? 0)
+  // Una riga d'approvazione vecchia rimessa in coda (versione non massima) non vale.
+  if (needsSignature(ctx) && ((last.version ?? 0) < Math.max(0, ...versions) || !ownerVerify(ctx.root, mandateMessage(ctx.id, ctx.kind, last.version, data.hash), last.signature))) {
+    return { status: 'non-firmato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt, version: last.version }
+  }
+  return { status: 'approvato', mandate: data.mandate, hash: data.hash, approvedAt: data.approvedAt, version: last.version ?? null, signed: Boolean(last.signature) }
 }
 
 /** Il mandato deve essere approvato e integro perché il CEO agisca. */
@@ -137,6 +151,7 @@ export function covers(mandate, decision) {
     case 'budget-canale': {
       if (!mandate.channels.includes(action.channel)) return no(`canale ${action.channel} non autorizzato`)
       if (!isNum(action.dailyEur) || action.dailyEur < 0) return no('budget giornaliero non numerico')
+      if (action.from !== undefined && (!isNum(action.from) || action.from < 0)) return no('budget di partenza non valido')
       // Il totale dichiarato non può essere minore del canale stesso.
       const monthly = Math.max(action.dailyEur, isNum(action.totalDailyEur) ? action.totalDailyEur : 0) * 30
       if (monthly > mandate.budget.monthlyEur + 1e-9) return no(`budget mensile ${monthly} oltre ${mandate.budget.monthlyEur}`)
@@ -151,6 +166,8 @@ export function covers(mandate, decision) {
     case 'rimborso': {
       // Ogni rimborso del lotto si controlla da solo; il totale dichiarato deve tornare.
       const list = action.refunds ?? (action.id ? [{ amountEur: action.amountEur }] : [])
+      // Un importo senza l'elenco dei rimborsi che lo compongono non si può controllare.
+      if (!list.length && amountOf(action) > 0) return no('importo di rimborso senza elenco dei rimborsi')
       if (list.some(r => !isNum(r.amountEur) || r.amountEur <= 0)) return no('rimborso senza importo valido')
       const total = list.reduce((s, r) => s + r.amountEur, 0)
       if (list.length && Math.abs(total - amountOf(action)) > 0.011) return no('totale del lotto di rimborsi incoerente')

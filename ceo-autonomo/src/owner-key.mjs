@@ -72,5 +72,22 @@ export function ownerVerify(root, message, signature) {
   }
 }
 
-export const mandateMessage = (id, hash) => `mandato:${id}:${hash}`
-export const answerMessage = (id, itemId, answer) => `risposta:${id}:${itemId}:${answer}`
+/** Impronta del contenuto firmato: chi cambia importo, azione o destinatario invalida la firma. */
+export const contentHash = value => sha256(JSON.stringify(sortKeys(value))).slice(0, 32)
+function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys)
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, sortKeys(v[k])]))
+  return v
+}
+
+/** Il mandato si firma con tipo d'azienda e versione: un mandato vecchio o un tipo cambiato non valgono. */
+export const mandateMessage = (id, kind, version, hash) => `mandato:${id}:${kind}:v${version}:${hash}`
+/** La risposta si firma con il contenuto della voce (decisione o pagamento), non solo con il suo id. */
+export const answerMessage = (id, itemId, answer, content) => `risposta:${id}:${itemId}:${answer}:${contentHash(content)}`
+
+/** Il contenuto di una voce del proprietario che la firma deve coprire. */
+export function itemContent(item) {
+  if (item.kind === 'decisione') return { type: item.decision?.type, action: item.decision?.action }
+  if (item.kind === 'pagamento') return { what: item.what, amountCents: item.amountCents, payee: item.payee, currency: item.currency ?? null }
+  return { kind: item.kind, text: item.text ?? null, context: item.context ?? null }
+}

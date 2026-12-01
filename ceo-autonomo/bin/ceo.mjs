@@ -18,7 +18,7 @@ import { addContact, listContacts, optOut } from '../src/consent.mjs'
 import { cycleState, resumeSummary, runCycle } from '../src/cycle.mjs'
 import { getDecision, listDecisions, recordDecision } from '../src/decisions.mjs'
 import { act, executeDecision } from '../src/gateway.mjs'
-import { approveMandate, draftMandate, INTERVIEW, loadMandate } from '../src/mandate.mjs'
+import { approveMandate, draftMandate, INTERVIEW, loadMandate, needsSignature, nextMandateVersion } from '../src/mandate.mjs'
 import { readMemory } from '../src/memory.mjs'
 import { openTasks } from '../src/metrics.mjs'
 import { batchMarkdown, dailyBrief, interruptionsPerDay, ownerItems, recordOwnerAnswer } from '../src/owner.mjs'
@@ -28,8 +28,8 @@ import { addSource, fetchSnapshot, listSources, syncSources } from '../src/sourc
 import { closeTask } from '../src/tasks.mjs'
 import { calibrateTwin, predict, twinErrors, twinStatus } from '../src/twin.mjs'
 import { setActive, usageSummary } from '../src/usage.mjs'
-import { answerMessage, createOwnerKey, mandateMessage, ownerFingerprint, ownerKeyExists, ownerSign } from '../src/owner-key.mjs'
-import { canonical, Refusal, sha256 } from '../src/util.mjs'
+import { answerMessage, createOwnerKey, itemContent, mandateMessage, ownerFingerprint, ownerKeyExists, ownerSign } from '../src/owner-key.mjs'
+import { canonical, localDate, Refusal, sha256 } from '../src/util.mjs'
 
 const HELP = `CEO autonomo — comandi (dati in ${dataRoot()})
 
@@ -75,7 +75,7 @@ function parse(argv) {
   return { args, opts }
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate()
 const out = value => console.log(typeof value === 'string' ? value : JSON.stringify(value, null, 2))
 const readJsonFile = file => JSON.parse(readFileSync(file, 'utf8'))
 
@@ -121,14 +121,9 @@ async function askSecret(question) {
 }
 
 async function ownerSignature(message) {
-  if (!ownerKeyExists()) {
-    out('Nessuna chiave del proprietario: la creo ora. La frase segreta non viene salvata da nessuna parte; senza di essa nessuno, nemmeno il CEO, può firmare al posto tuo.')
-    const a = await askSecret('Scegli una frase segreta (almeno 10 caratteri): ')
-    const b = await askSecret('Ripetila: ')
-    if (a !== b) throw new Refusal('le due frasi non coincidono')
-    out(`Chiave creata, impronta ${createOwnerKey(undefined, a)}`)
-    return ownerSign(undefined, a, message)
-  }
+  // La chiave non si crea mai qui: chi la creasse durante un'approvazione potrebbe essere la sessione stessa.
+  if (!ownerKeyExists()) throw new Refusal('nessuna chiave del proprietario: creala tu, dal tuo terminale, con node bin/ceo.mjs owner chiave, e annota l\'impronta')
+  out(`Chiave del proprietario: impronta ${ownerFingerprint()} (deve essere quella che hai annotato)`)
   return ownerSign(undefined, await askSecret('Frase segreta del proprietario: '), message)
 }
 
@@ -247,7 +242,7 @@ async function main() {
         const m = loadMandate(c)
         out(JSON.stringify(m.mandate, null, 2))
         await confirmFromOwner(`Approvi questo mandato per ${c.id}? Digita l'id dell'azienda per confermare: `, c.id)
-        const signature = await ownerSignature(mandateMessage(c.id, sha256(canonical(m.mandate))))
+        const signature = needsSignature(c) ? await ownerSignature(mandateMessage(c.id, c.kind, nextMandateVersion(c), sha256(canonical(m.mandate)))) : null
         return out(approveMandate(c, { by: 'proprietario', confirm: c.id, signature }))
       }
       if (action === 'risposta') {
@@ -255,8 +250,9 @@ async function main() {
         const [item, answer] = rest
         const voce = ownerItems(c).find(i => i.id === item)
         if (!voce) throw new Refusal(`voce sconosciuta: ${item}`)
+        out(JSON.stringify(itemContent(voce), null, 2))
         await confirmFromOwner(`Confermi "${answer}" per ${item}? Digita ${answer} per confermare: `, answer)
-        const signature = ['approvata', 'eseguito'].includes(answer) ? await ownerSignature(answerMessage(c.id, item, answer)) : null
+        const signature = needsSignature(c) ? await ownerSignature(answerMessage(c.id, item, answer, itemContent(voce))) : null
         const r = recordOwnerAnswer(c, item, { answer, ref: opts.rif ?? null, asOf, signature })
         if (voce.kind === 'decisione' && voce.decisionId) {
           const { updateDecision } = await import('../src/decisions.mjs')

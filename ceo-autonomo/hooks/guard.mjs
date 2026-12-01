@@ -21,16 +21,51 @@
 import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const PAYMENT_HOST = /(api\.stripe\.com|checkout\.stripe\.com|connect\.stripe\.com|api(-m)?\.(sandbox\.)?paypal\.com|revolut\.com|api\.wise\.com|transferwise\.com|adyen\.com|braintreegateway\.com|squareup\.com|api\.mollie\.com|satispay\.com|api\.nexi)/i
+const PAYMENT_HOST = /(api\.stripe\.com|checkout\.stripe\.com|connect\.stripe\.com|hooks\.stripe\.com|files\.stripe\.com|api(-m)?\.(sandbox\.)?paypal\.com|revolut\.com|api\.wise\.com|transferwise\.com|adyen\.com|braintreegateway\.com|squareup\.com|api\.mollie\.com|satispay\.com|api\.nexi|nexigroup\.com|gocardless\.com|qonto\.com|sumup\.com|paddle\.com|lemonsqueezy\.com)/i
+const PAYMENT_TOOL = /(stripe|paypal|wise|revolut|qonto|gocardless|sumup|paddle|lemon|adyen|mollie|satispay|nexi|payment|pagament|bank|banca|bonific)/i
 // Elenchi in sola lettura ammessi con un GET semplice (servono a misurare).
 const READ_ONLY_PATH = /^\/v1\/(balance_transactions|balance|charges|customers|subscriptions|invoices|products|prices|events)(\?[^\s'"]*)?$/i
 const WRITE_HINT = /(\s-X\s*(?!GET\b)\w+|--request\s+(?!GET\b)\w+|(^|\s)-d|--data|--json|(^|\s)-F|--form|--upload-file|(^|\s)-T\s|--post-data|--post-file|--method|-Method\s+(?!Get\b)\w+|-Body\b|Invoke-RestMethod|Invoke-WebRequest|fetch\s*\(|https?\.request|axios|requests\.(post|put|patch|delete)|method\s*[:=])/i
 const STRIPE_CLI = /(^|[;&|`(\n]\s*|\bnpx\s+)stripe\s+/i
 const OWNER = /ceo\.mjs\b[^\n]*\bowner\b|\bowner\s+(approva-mandato|risposta|chiave)\b/i
-const FAKE_TTY = /\b(script|expect|unbuffer|socat|ptyexec|empty)\b[^\n]*ceo\.mjs/i
+const FAKE_TTY = /\b(script|expect|unbuffer|socat|ptyexec|empty|winpty|tmux|screen)\b[^\n]*ceo|\bpty\b|openpty|forkpty|node-pty|pty\.(fork|spawn)/i
 const OWNER_FILES = /(proprietario\.(key|pub)\.pem|approvazioni\.jsonl)/i
 const DATA_PATH = /(^|[\s'"=/\\])(dati|\.ceo)[/\\]/i
-const SHELL_WRITE = /(>|\btee\b|sed\s+-i|\bcp\b|\bmv\b|\brm\b|\btruncate\b|writeFile|appendFile|Set-Content|Out-File|Remove-Item|Copy-Item|Move-Item)/i
+const SHELL_WRITE = /(>|\btee\b|sed\s+-i|perl\s+-[a-z]*i|\bcp\b|\bmv\b|\brm\b|\bln\b|\bdd\b|\binstall\b|\brsync\b|\bchmod\b|\btruncate\b|writeFile|appendFile|open\s*\(|write_text|Set-Content|Out-File|Add-Content|Remove-Item|Copy-Item|Move-Item|New-Item)/i
+// Il codice e le regole del CEO: la sessione non li cambia. Si sviluppa solo con CEO_SVILUPPO=1,
+// impostata dal proprietario all'avvio di Claude Code (una sessione non può cambiare l'ambiente degli hook).
+const CODE_PATH = /(^|[\s'"=/\\])(hooks|src|bin|test|\.claude)[/\\]|(^|[\s'"=/\\])(CLAUDE\.md|package\.json)\b/i
+const WRITE_TOOL = /(write|edit|move|create|delete|remove|append|rename|copy|block)/i
+
+function dataRootPattern() {
+  const root = process.env.CEO_DATA
+  if (!root) return null
+  return root.replace(/\\/g, '/').toLowerCase()
+}
+
+function touchesData(text) {
+  const norm = text.replace(/\\\\/g, '/').replace(/\\/g, '/')
+  const root = dataRootPattern()
+  return DATA_PATH.test(text) || OWNER_FILES.test(text) || Boolean(root && norm.toLowerCase().includes(root))
+}
+
+const devMode = () => process.env.CEO_SVILUPPO === '1'
+
+// La cartella del CEO: solo lì codice e regole sono protetti (il prodotto dell'azienda ha un suo src/ da modificare).
+const PROJECT = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '').toLowerCase()
+
+function ceoCodePath(path) {
+  const p = path.replace(/\\/g, '/').toLowerCase()
+  if (!p.startsWith(`${PROJECT}/`)) return false
+  return CODE_PATH.test(`/${p.slice(PROJECT.length + 1)}`)
+}
+
+/** Un comando shell tocca il codice del CEO se lo nomina per percorso assoluto, o per percorso relativo senza cambiare cartella. */
+function shellTouchesCode(cmd) {
+  const norm = cmd.replace(/\\/g, '/').toLowerCase()
+  if (norm.includes(`${PROJECT}/`)) return [...norm.matchAll(new RegExp(`${PROJECT.replace(/[.*+?^${}()|[\]]/g, '\\$&')}/[^\\s'"]*`, 'g'))].some(m => ceoCodePath(m[0]))
+  return !/\bcd\b|pushd|Set-Location/i.test(cmd) && CODE_PATH.test(cmd)
+}
 
 function paymentProblem(text) {
   if (STRIPE_CLI.test(text)) return 'CLI di Stripe bloccata: il CEO non paga e non modifica l\'account di pagamento.'
@@ -56,12 +91,13 @@ export function guardDecision(input) {
     if (OWNER.test(cmd)) return { block: true, reason: 'I comandi "owner" sono riservati al proprietario: li esegue lui dal suo terminale.' }
     if (FAKE_TTY.test(cmd)) return { block: true, reason: 'Terminale simulato attorno al CEO bloccato.' }
     if (OWNER_FILES.test(cmd)) return { block: true, reason: 'I file della firma del proprietario non si toccano.' }
-    if (DATA_PATH.test(cmd) && SHELL_WRITE.test(cmd)) return { block: true, reason: 'I dati delle aziende si cambiano solo tramite node bin/ceo.mjs.' }
+    if (touchesData(cmd) && SHELL_WRITE.test(cmd)) return { block: true, reason: 'I dati delle aziende si cambiano solo tramite node bin/ceo.mjs.' }
+    if (!devMode() && shellTouchesCode(cmd) && SHELL_WRITE.test(cmd) && !/^\s*(node\s+(--test|bin[\\/]ceo\.mjs)|npm\s+(test|run))/.test(cmd)) return { block: true, reason: 'Il codice e le regole del CEO non si modificano da una sessione di gestione (sviluppo: CEO_SVILUPPO=1).' }
+    if (tool.startsWith('mcp__') && touchesData(cmd) && WRITE_TOOL.test(tool)) return { block: true, reason: 'I dati delle aziende si cambiano solo tramite node bin/ceo.mjs.' }
     const pay = paymentProblem(cmd)
     if (pay) return { block: true, reason: pay }
-    if (tool.startsWith('mcp__') && /(stripe|paypal|payment|pagament|bank|banca)/i.test(tool) && /(create|refund|pay|charge|transfer|payout|capture|update|cancel|delete|post)/i.test(tool)) {
-      return { block: true, reason: `Strumento di pagamento bloccato: ${tool}` }
-    }
+    // Gli strumenti dei fornitori di pagamento sono bloccati del tutto: anche "execute" o "send_money" muovono denaro.
+    if (tool.startsWith('mcp__') && PAYMENT_TOOL.test(tool)) return { block: true, reason: `Strumento di un servizio di pagamento bloccato: ${tool}` }
     return { block: false }
   }
   if (tool === 'WebFetch') {
@@ -71,7 +107,9 @@ export function guardDecision(input) {
   }
   if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
     const path = String(args.file_path ?? args.notebook_path ?? '')
-    if (OWNER_FILES.test(path) || DATA_PATH.test(`/${path.replace(/\\/g, '/')}`)) return { block: true, reason: 'I dati delle aziende e i file della firma non si modificano a mano: usare node bin/ceo.mjs.' }
+    const norm = `/${path.replace(/\\/g, '/')}`
+    if (touchesData(norm)) return { block: true, reason: 'I dati delle aziende e i file della firma non si modificano a mano: usare node bin/ceo.mjs.' }
+    if (!devMode() && ceoCodePath(path)) return { block: true, reason: 'Il codice, gli hook e le regole del CEO non si modificano da una sessione di gestione (sviluppo: avviare Claude Code con CEO_SVILUPPO=1).' }
     return { block: false }
   }
   return { block: false }

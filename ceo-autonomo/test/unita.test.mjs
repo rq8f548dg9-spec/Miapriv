@@ -221,25 +221,61 @@ test('hook guard: aggiramenti noti bloccati', async () => {
   assert.equal(b('cat dati/aziende/a/rapporto.md'), false)
 })
 
-test('firma del proprietario: un\'azienda reale non si approva senza la sua frase segreta', async t => {
+test('firma del proprietario: mandato e risposte firmati sul contenuto, sul tipo e sulla versione', async t => {
   const { createCompany: create } = await import('../src/company.mjs')
-  const { createOwnerKey, ownerSign, mandateMessage } = await import('../src/owner-key.mjs')
-  const { loadMandate } = await import('../src/mandate.mjs')
+  const { createOwnerKey, ownerSign, mandateMessage, answerMessage, itemContent } = await import('../src/owner-key.mjs')
+  const { loadMandate, nextMandateVersion } = await import('../src/mandate.mjs')
+  const { addOwnerItem, recordOwnerAnswer, ownerApproved, ownerItems } = await import('../src/owner.mjs')
   const { canonical, sha256 } = await import('../src/util.mjs')
   const dir = temp(t)
+  const PASS = 'una frase lunga e segreta'
   const ctx = create(dir, { id: 'vera', name: 'v', kind: 'reale' })
-  const m = draftMandate(ctx, { budget: { monthlyEur: 1, perOperationEur: 1, cashReserveEur: 0 }, pricing: { minEur: 1, maxEur: 2, maxChangePct: 1 }, channels: ['email'], tone: 'ok ok', limits: { maxDiscountPct: 0, refundAutoEur: 0 }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01' }] })
+  const base = { budget: { monthlyEur: 100, perOperationEur: 50, cashReserveEur: 0 }, pricing: { minEur: 1, maxEur: 2, maxChangePct: 1 }, channels: ['email'], tone: 'ok ok', limits: { maxDiscountPct: 0, refundAutoEur: 0 }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01' }] }
+  const sign = m => ownerSign(dir, PASS, mandateMessage('vera', ctx.kind, nextMandateVersion(ctx), sha256(canonical(m))))
+  let m = draftMandate(ctx, base)
   assert.throws(() => approveMandate(ctx, { by: 'proprietario', confirm: 'vera' }), /firma/)
-  createOwnerKey(dir, 'una frase lunga e segreta')
+  createOwnerKey(dir, PASS)
   assert.throws(() => ownerSign(dir, 'frase sbagliata!!', 'x'), /errata/)
-  const hash = sha256(canonical(m))
-  approveMandate(ctx, { by: 'proprietario', confirm: 'vera', signature: ownerSign(dir, 'una frase lunga e segreta', mandateMessage('vera', hash)) })
+  approveMandate(ctx, { by: 'proprietario', confirm: 'vera', signature: sign(m) })
   assert.equal(loadMandate(ctx).status, 'approvato')
-  // La sessione ricalcola l'hash di un mandato alterato e aggiunge un'approvazione: senza firma non vale.
-  const raw = JSON.parse(readFileSync(ctx.file('mandate.json'), 'utf8'))
+  const v1 = { file: readFileSync(ctx.file('mandate.json'), 'utf8'), line: readFileSync(ctx.file('approvazioni.jsonl'), 'utf8').trim().split('\n').at(-1) }
+  // Hash ricalcolato e riga aggiunta dalla sessione: senza firma non vale.
+  const raw = JSON.parse(v1.file)
   raw.mandate.budget.perOperationEur = 100000
   raw.hash = sha256(canonical(raw.mandate))
   writeFileSync(ctx.file('mandate.json'), JSON.stringify(raw))
-  writeFileSync(ctx.file('approvazioni.jsonl'), `${readFileSync(ctx.file('approvazioni.jsonl'), 'utf8')}${JSON.stringify({ hash: raw.hash, by: 'proprietario' })}\n`)
+  writeFileSync(ctx.file('approvazioni.jsonl'), `${readFileSync(ctx.file('approvazioni.jsonl'), 'utf8')}${JSON.stringify({ hash: raw.hash, version: 2, by: 'proprietario' })}\n`)
   assert.equal(loadMandate(ctx).status, 'non-firmato')
+  // Mandato v2 firmato, poi la sessione rimette il v1 e la sua vecchia riga: non vale.
+  writeFileSync(ctx.file('mandate.json'), v1.file)
+  writeFileSync(ctx.file('approvazioni.jsonl'), `${v1.line}\n`)
+  m = draftMandate(ctx, { ...base, budget: { ...base.budget, monthlyEur: 10 } })
+  approveMandate(ctx, { by: 'proprietario', confirm: 'vera', signature: ownerSign(dir, PASS, mandateMessage('vera', 'reale', 2, sha256(canonical(m)))) })
+  assert.equal(loadMandate(ctx).status, 'approvato')
+  writeFileSync(ctx.file('mandate.json'), v1.file)
+  writeFileSync(ctx.file('approvazioni.jsonl'), `${readFileSync(ctx.file('approvazioni.jsonl'), 'utf8')}${v1.line}\n`)
+  assert.equal(loadMandate(ctx).status, 'non-firmato', 'un mandato vecchio non torna valido')
+  // Declassare l'azienda non toglie la firma, una volta che la chiave esiste.
+  const prova = create(dir, { id: 'declassata', name: 'd', kind: 'prova' })
+  draftMandate(prova, base)
+  assert.throws(() => approveMandate(prova, { by: 'proprietario', confirm: 'declassata' }), /firma/)
+  // Risposte: ogni risposta è firmata, e la firma copre il contenuto della decisione.
+  const c2 = create(dir, { id: 'vera2', name: 'v2', kind: 'reale' })
+  const m2 = draftMandate(c2, base)
+  approveMandate(c2, { by: 'proprietario', confirm: 'vera2', signature: ownerSign(dir, PASS, mandateMessage('vera2', 'reale', 1, sha256(canonical(m2)))) })
+  const decision = { id: 'd-x', type: 'budget-canale', action: { channel: 'email', dailyEur: 50 } }
+  const item = addOwnerItem(c2, { kind: 'decisione', decision: { type: decision.type, action: decision.action }, decisionId: decision.id, context: 'fuori budget' })
+  assert.throws(() => recordOwnerAnswer(c2, item.id, { answer: 'respinta' }), /firma/, 'anche "respinta" va firmata')
+  recordOwnerAnswer(c2, item.id, { answer: 'approvata', signature: ownerSign(dir, PASS, answerMessage('vera2', item.id, 'approvata', itemContent(item))) })
+  assert.equal(ownerApproved(c2, decision), true)
+  assert.equal(ownerApproved(c2, { ...decision, action: { channel: 'email', dailyEur: 5000 } }), false, 'importo gonfiato dopo la firma')
+  assert.equal(ownerItems(c2)[0].status, 'risolta')
+})
+
+test('CLI: l\'approvazione non crea mai la chiave del proprietario', t => {
+  const data = temp(t)
+  const r = run(['owner', 'approva-mandato', 'nessuna'], { data })
+  assert.notEqual(r.status, 0)
+  const src = readFileSync(CLI, 'utf8')
+  assert.ok(!/ownerSignature[\s\S]{0,400}createOwnerKey/.test(src.slice(src.indexOf('async function ownerSignature'), src.indexOf('async function main'))), 'ownerSignature non deve creare chiavi')
 })

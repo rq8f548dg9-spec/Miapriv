@@ -15,7 +15,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 
 import { readCredential } from './company.mjs'
@@ -291,6 +291,12 @@ function assertOwnPath(ctx, path) {
     own = ctx.dir + sep
   }
   if (real.startsWith(companies) && !real.startsWith(own)) throw new Refusal(`file di fonte nella cartella di un'altra azienda: ${path}`, 'isolamento')
+  // Un collegamento fisico (hard link) non si distingue dall'originale: un file di fonte deve avere un solo nome.
+  try {
+    if (statSync(real).nlink > 1) throw new Refusal(`file di fonte con più nomi (hard link): copiarlo invece di collegarlo: ${path}`, 'isolamento')
+  } catch (error) {
+    if (error instanceof Refusal) throw error
+  }
 }
 
 export function addSource(ctx, { id, connector, options = {} }) {

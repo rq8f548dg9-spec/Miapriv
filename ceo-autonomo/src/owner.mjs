@@ -15,12 +15,12 @@ import { join } from 'node:path'
 import { dataRoot, listCompanies, openCompany } from './company.mjs'
 import { recordEntry } from './ledger.mjs'
 import { covers, loadMandate, needsSignature } from './mandate.mjs'
-import { answerMessage, ownerVerify } from './owner-key.mjs'
-import { readJson, Refusal, sha256, writeJson, writeText } from './util.mjs'
+import { answerMessage, itemContent, ownerFingerprint, ownerVerify } from './owner-key.mjs'
+import { localDate, readJson, Refusal, sha256, writeJson, writeText } from './util.mjs'
 
 const FILE = 'proprietario.json'
 export const KINDS = ['pagamento', 'decisione', 'allerta', 'collegamento']
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate()
 
 export function ownerItems(ctx) {
   return ctx.read(FILE, { items: [] }).items
@@ -119,7 +119,7 @@ export function dailyBrief(root, { asOf = today() } = {}) {
     const open = ownerItems(openCompany(root, section.company)).filter(i => i.status === 'consegnata' && i.batchDay < asOf && i.kind !== 'allerta')
     if (open.length) section.reminders = open.map(i => ({ id: i.id, kind: i.kind, what: i.what ?? i.text ?? i.decision?.type, since: i.batchDay }))
   }
-  const batch = { day: asOf, deliveredAt: new Date().toISOString(), sections }
+  const batch = { day: asOf, deliveredAt: new Date().toISOString(), sections, ownerKey: ownerFingerprint(root) }
   // Nel registro dei lotti solo gli id: il contenuto vive nelle voci di ciascuna azienda.
   data.batches.push({ day: asOf, deliveredAt: batch.deliveredAt, sections: sections.map(s => ({ company: s.company, name: s.name, itemIds: s.items.map(i => i.id) })) })
   mkdirSync(ownerDir(root), { recursive: true })
@@ -131,6 +131,7 @@ export function dailyBrief(root, { asOf = today() } = {}) {
 function expand(root, stored) {
   return {
     ...stored,
+    ownerKey: ownerFingerprint(root),
     sections: stored.sections.map(s => {
       const byId = new Map(ownerItems(openCompany(root, s.company)).map(i => [i.id, i]))
       return { company: s.company, name: s.name, items: s.itemIds.map(id => byId.get(id)).filter(Boolean) }
@@ -141,7 +142,7 @@ function expand(root, stored) {
 const euro = cents => `${(cents / 100).toFixed(2)} €`
 
 export function batchMarkdown(batch) {
-  const lines = [`# Per il proprietario — ${batch.day}`, '']
+  const lines = [`# Per il proprietario — ${batch.day}`, '', batch.ownerKey ? `Chiave di firma registrata: impronta **${batch.ownerKey}**. Se non è quella che hai annotato, non firmare niente e fermati.` : 'Nessuna chiave di firma registrata: creala tu, dal tuo terminale, con `node bin/ceo.mjs owner chiave`.', '']
   for (const s of batch.sections) {
     lines.push(`## ${s.name ?? s.company}`, '')
     for (const i of s.items) {
@@ -173,8 +174,8 @@ export function recordOwnerAnswer(ctx, itemId, { answer, ref = null, asOf = toda
   const item = items.find(i => i.id === itemId)
   if (!item) throw new Refusal(`voce sconosciuta: ${itemId}`)
   if (!['eseguito', 'approvata', 'respinta', 'letto'].includes(answer)) throw new Refusal(`risposta non valida: ${answer}`)
-  // In un'azienda reale approvare una decisione o confermare un pagamento richiede la firma del proprietario.
-  if (needsSignature(ctx) && ['approvata', 'eseguito'].includes(answer) && !ownerVerify(ctx.root, answerMessage(ctx.id, itemId, answer), signature)) {
+  // Dove serve la firma, ogni risposta (anche "respinta" o "letto") è firmata sul contenuto della voce.
+  if (needsSignature(ctx) && !ownerVerify(ctx.root, answerMessage(ctx.id, itemId, answer, itemContent(item)), signature)) {
     throw new Refusal('risposta senza firma valida del proprietario', 'firma')
   }
   Object.assign(item, { status: 'risolta', answer: { answer, ref, on: asOf, note, signature } })
@@ -192,10 +193,13 @@ export function recordOwnerAnswer(ctx, itemId, { answer, ref = null, asOf = toda
 }
 
 /** Una decisione approvata dal proprietario si esegue solo se la sua risposta è valida (firmata, in un'azienda reale). */
-export function ownerApproved(ctx, decisionId) {
-  const item = ownerItems(ctx).find(i => i.kind === 'decisione' && i.decisionId === decisionId && i.answer?.answer === 'approvata')
+export function ownerApproved(ctx, decision) {
+  const item = ownerItems(ctx).find(i => i.kind === 'decisione' && i.decisionId === decision.id && i.answer?.answer === 'approvata')
   if (!item) return false
-  return !needsSignature(ctx) || ownerVerify(ctx.root, answerMessage(ctx.id, item.id, 'approvata'), item.answer.signature)
+  // La firma copre la decisione com'era quando il proprietario l'ha vista: si confronta con quella da eseguire.
+  const now = { kind: 'decisione', decision: { type: decision.type, action: decision.action } }
+  if (JSON.stringify(itemContent(now)) !== JSON.stringify(itemContent(item))) return false
+  return !needsSignature(ctx) || ownerVerify(ctx.root, answerMessage(ctx.id, item.id, 'approvata', itemContent(now)), item.answer.signature)
 }
 
 export function ownerFilePresent(root) {

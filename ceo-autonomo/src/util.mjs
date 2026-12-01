@@ -242,3 +242,8 @@ export function day(date) {
 export function month(date) {
   return date.toISOString().slice(0, 7)
 }
+
+/** La data di oggi nel fuso del proprietario (non UTC: fra mezzanotte e le 2 italiane sarebbe ancora ieri). */
+export function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

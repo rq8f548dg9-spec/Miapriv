@@ -11,6 +11,7 @@
 import { listDecisions } from './decisions.mjs'
 import { listActions } from './gateway.mjs'
 import { loadMandate } from './mandate.mjs'
+import { ownerFingerprint } from './owner-key.mjs'
 import { readMemory } from './memory.mjs'
 import { metricsView, openTasks } from './metrics.mjs'
 import { ownerItems } from './owner.mjs'
@@ -68,8 +69,9 @@ export function buildReport(ctx, { asOf }) {
     metricLine('fatturato', metric, `${LABELS[metric]} ultimi ${WINDOW} giorni: ${fmt(m.value, MONEY.has(metric), cur)}${trend}${missing}`)
   }
 
-  const { mandate, status, hash } = loadMandate(ctx)
-  lines.push({ section: 'obiettivi', kind: 'testo', sources: [`mandato:${String(hash ?? status).slice(0, 12)}`], text: `Mandato: ${status}` })
+  const { mandate, status, hash, version, signed } = loadMandate(ctx)
+  const key = ownerFingerprint(ctx.root)
+  lines.push({ section: 'obiettivi', kind: 'testo', sources: [`mandato:${String(hash ?? status).slice(0, 12)}`], text: `Mandato: ${status}${version ? ` (versione ${version}${signed ? ', firmato' : ', senza firma'})` : ''}; chiave del proprietario: ${key ? `impronta ${key}` : 'assente'}` })
   for (const [i, o] of (mandate?.objectives ?? []).slice(0, 3).entries()) {
     const m = mv.metrics[o.metric]
     if (!m) {

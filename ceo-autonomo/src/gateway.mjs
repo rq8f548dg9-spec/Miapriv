@@ -66,6 +66,8 @@ export function act(ctx, action, { asOf }) {
     }
     case 'email': {
       if (!mandate.channels.includes('email')) return block(['email fuori mandato'])
+      // I destinatari sono solo quelli di "to", ognuno con la sua base lecita: niente cc, bcc o indirizzi liberi.
+      if (['cc', 'bcc', 'replyTo', 'reply_to', 'email', 'address'].some(k => action[k] !== undefined)) return block(['destinatari ammessi solo in "to", come id di contatti registrati'])
       const refused = (action.to ?? []).map(id => canContact(ctx, id)).filter(r => !r.ok).map(r => r.reason)
       if (!action.to?.length) refused.push('nessun destinatario')
       if (refused.length) return block(refused)
@@ -75,6 +77,9 @@ export function act(ctx, action, { asOf }) {
     }
     case 'aggiorna-prodotto':
     case 'cliente': {
+      // Anche un messaggio a un cliente passa dal controllo delle affermazioni.
+      const check = checkText(ctx, action.text ?? '', mandate)
+      if (!check.ok) return block(check.problems)
       const task = addTask(ctx, { type: action.type, text: action.text ?? action.type, fn: action.type === 'cliente' ? 'clienti' : 'prodotto', createdOn: asOf, payload: action })
       log(ctx, { asOf, type: action.type, status: 'pronta', reasons: [`compito ${task.id}`], detail: action })
       return { status: 'pronta', reasons: [`compito ${task.id}`], task: task.id }

@@ -10,12 +10,23 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
 
-import { Refusal } from './util.mjs'
+import { localDate, Refusal } from './util.mjs'
 
 const FILE = 'affermazioni.json'
 /** Minuscole, senza accenti, spazi compressi: "Intelligenza  Artificiale" e "intelligenza\nartificiale" sono la stessa frase. */
-const lower = s => ` ${String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+// Lettere cirilliche e greche che sembrano latine: "і" non deve far passare "intelligenza artificiale".
+const CONFUSABLE = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', ɡ: 'g', һ: 'h', к: 'k', м: 'm', т: 't', в: 'b', н: 'h', α: 'a', ο: 'o', ρ: 'p', ι: 'i', ν: 'v', κ: 'k', τ: 't' }
+export const normalizeText = s => ` ${String(s)
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\p{Cf}/gu, '')
+  .toLocaleLowerCase('it')
+  .replace(/[\u0370-\u03ff\u0400-\u04ff\u0500-\u052f\u0261]/g, ch => CONFUSABLE[ch] ?? ch)
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim()} `
+const lower = normalizeText
 
 export function listClaims(ctx) {
   return ctx.read(FILE, { claims: [] }).claims
@@ -27,19 +38,25 @@ export function addClaim(ctx, { id, text, terms, evidence }) {
   if (!evidence || !['file', 'assente'].includes(evidence.kind)) throw new Refusal('prova non valida: { kind: "file", path, contains } oppure { kind: "assente" } per ciò che il prodotto non fa')
   if (evidence.kind === 'file' && (!evidence.path || typeof evidence.contains !== 'string' || evidence.contains.trim().length < 3)) throw new Refusal('una prova su file richiede il percorso e un testo da cercare (almeno 3 caratteri)')
   const data = ctx.read(FILE, { claims: [] })
+  const prev = data.claims.find(c => c.id === id)
   data.claims = data.claims.filter(c => c.id !== id)
-  data.claims.push({ id, text, terms, evidence, status: evidence.kind === 'assente' ? 'falsa' : 'da-verificare', checkedOn: null })
+  // Un'affermazione già trovata falsa resta falsa finché una verifica sul prodotto non dice il contrario.
+  const status = evidence.kind === 'assente' || prev?.status === 'falsa' ? 'falsa' : 'da-verificare'
+  data.claims.push({ id, text, terms, evidence, status, checkedOn: prev?.checkedOn ?? null })
   ctx.write(FILE, data)
   return data.claims.at(-1)
 }
 
 /** Controlla la prova di ogni affermazione sul prodotto com'è adesso. */
-export function verifyClaims(ctx, { asOf = new Date().toISOString().slice(0, 10) } = {}) {
+export function verifyClaims(ctx, { asOf = localDate(), productRoot = null } = {}) {
   const data = ctx.read(FILE, { claims: [] })
+  const root = productRoot ?? ctx.read('mandate.json', null)?.mandate?.product?.repo ?? null
   const out = {}
   for (const c of data.claims) {
     if (c.evidence.kind === 'file') {
-      const ok = existsSync(c.evidence.path) && readFileSync(c.evidence.path, 'utf8').includes(c.evidence.contains)
+      // Se il mandato indica il repository del prodotto, la prova deve stare lì dentro.
+      const inProduct = !root || resolve(c.evidence.path).startsWith(resolve(root) + sep)
+      const ok = inProduct && existsSync(c.evidence.path) && readFileSync(c.evidence.path, 'utf8').includes(c.evidence.contains)
       c.status = ok ? 'verificata' : 'falsa'
     }
     c.checkedOn = asOf
