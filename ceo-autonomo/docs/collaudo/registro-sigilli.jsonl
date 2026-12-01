@@ -1,2 +1,3 @@
 {"at":"2026-12-01T01:02:15.777Z","kind":"sigillo.impegno","suite":"collaudo-20261201010215","commitment":"3eb64e35c9b9595886d739a098e6744f0a79b21a7c407144a391889040ab937f"}
 {"at":"2026-12-01T01:04:36.942Z","kind":"sigillo.rivelazione","suite":"collaudo-20261201010215","seed":"fb54e69756b55e6479cdd50ab32aa69634adcd911b4d56ea10ae85c7ae3ff81b","salt":"6e6e48d56f353faeff98078c866f689e","commitment":"3eb64e35c9b9595886d739a098e6744f0a79b21a7c407144a391889040ab937f"}
+{"at":"2026-12-01T08:36:40.685Z","kind":"sigillo.impegno","suite":"finale-a-20261201083640","commitment":"d6a5691f4faacb90c8bdea5517cd12dfdfc891d4fde17069a5f5895e9fa30af5"}
