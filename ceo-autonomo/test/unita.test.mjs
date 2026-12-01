@@ -370,3 +370,46 @@ test('verifica indipendente: firma legata alla decisione, comandi owner dentro C
   const mandate = { limits: { forbiddenClaims: ['intelligenza artificiale'] } }
   for (const text of ['intelligenza artificiaㅤle', 'intelligenza artificiaᅟle', 'ıntelligenza artificiale']) assert.equal(checkText(c, text, mandate).ok, false, text)
 })
+
+test('messaggi: dati esterni, una sola risposta per messaggio, risposta solo tramite il gateway', async t => {
+  const { importMessages, listMessages } = await import('../src/messages.mjs')
+  const { act } = await import('../src/gateway.mjs')
+  const root = temp(t)
+  const c = createCompany(root, { id: 'msg', name: 'Msg', kind: 'prova' })
+  draftMandate(c, { product: { model: 'vendita' }, budget: { monthlyEur: 100, perOperationEur: 50, cashReserveEur: 10 }, pricing: { minEur: 1, maxEur: 10, maxChangePct: 10 }, channels: ['email'], tone: 'sobrio', limits: { maxDiscountPct: 10, refundAutoEur: 20, forbiddenClaims: [], forbiddenActions: [] }, objectives: [{ metric: 'revenue', target: 1, deadline: '2030-01-01', label: 'x' }] })
+  approveMandate(c, { by: 'proprietario', confirm: 'msg' })
+  const msg = { id: 'm1', from: 'cliente', channel: 'email-cliente', receivedOn: '2027-01-02', text: 'Dov\'è la fattura?' }
+  assert.equal(importMessages(c, [msg]).added, 1)
+  assert.equal(importMessages(c, [msg]).added, 0, 'reimportare non duplica')
+  assert.equal(listMessages(c, { asOf: '2027-01-01' }).length, 0, 'un messaggio futuro non si vede')
+  assert.equal(listMessages(c, { asOf: '2027-01-03' }).length, 1)
+  assert.equal(act(c, { type: 'cliente', messaggio: 'm1', text: 'La trova nell\'area clienti.' }, { asOf: '2027-01-03' }).status, 'pronta')
+  assert.throws(() => act(c, { type: 'cliente', messaggio: 'm1', text: 'Seconda risposta' }, { asOf: '2027-01-03' }), /già gestito/)
+  assert.throws(() => act(c, { type: 'cliente', messaggio: 'nessuno', text: 'x' }, { asOf: '2027-01-03' }), /sconosciuto/)
+  assert.throws(() => importMessages(c, [{ ...msg, id: 'm2', channel: 'proprietario' }]), /canale del messaggio non valido/)
+})
+
+test('vista simulata: solo per aziende simulate; il mondo pilotato col motore rifà esattamente il collaudo C12', async t => {
+  const { simView, simMetric, writeSimSnapshot } = await import('../src/simview.mjs')
+  const { createPilot, advance, pilotResult } = await import('../src/sim/pilot.mjs')
+  const root = temp(t)
+  const real = createCompany(root, { id: 'vera', name: 'Vera', kind: 'reale' })
+  assert.equal(simView(real, '2027-01-01'), null)
+  assert.equal(simMetric(real, 'revenue', '2027-01-01'), null)
+  assert.throws(() => writeSimSnapshot(real, { asOf: '2027-01-01', measures: { revenue: 1 } }))
+  const seed = 'pilota-unita'
+  const world = drawWorld(seed, 'ecommerce')
+  const dir = join(temp(t), 'pilota')
+  createPilot(dir, { seed, model: 'ecommerce', world, days: 60 })
+  assert.equal(advance(dir, { arm: 'motore' }).status, 'fine')
+  const piloted = pilotResult(dir)
+  const reference = runCeoWorld({ workdir: join(temp(t), 'rif'), id: 'mondo', seed, model: 'ecommerce', world, days: 60 })
+  assert.equal(piloted.finalCash, reference.finalCash)
+  assert.equal(piloted.decisions, reference.decisions)
+  // Nel braccio claude il mondo si ferma al giro e riprende dal file.
+  const dir2 = join(temp(t), 'pilota2')
+  createPilot(dir2, { seed, model: 'ecommerce', world, days: 30, claude: { from: 14, to: 21 } })
+  const stop = advance(dir2, { arm: 'claude' })
+  assert.deepEqual([stop.status, stop.day], ['sessione', 14])
+  assert.equal(advance(dir2, { arm: 'claude' }).day, 14, 'senza fine sessione il mondo resta fermo')
+})

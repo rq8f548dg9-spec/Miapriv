@@ -16,6 +16,7 @@ import { readMemory } from './memory.mjs'
 import { metricsView, openTasks } from './metrics.mjs'
 import { ownerItems } from './owner.mjs'
 import { listReviews, readReviewState } from './review.mjs'
+import { simMetricsView } from './simview.mjs'
 import { listScans, listSiteUrls } from './site.mjs'
 import { listSources, provides } from './sources.mjs'
 import { twinMeanError, twinStatus } from './twin.mjs'
@@ -49,7 +50,10 @@ function fmt(value, money, currency) {
 }
 
 export function buildReport(ctx, { asOf }) {
-  const mv = metricsView(ctx, { asOf, windowDays: WINDOW })
+  // Un'azienda simulata ha solo i numeri del simulatore, etichettati come tali.
+  const mv = simMetricsView(ctx, asOf) ?? metricsView(ctx, { asOf, windowDays: WINDOW })
+  const win = mv.windowDays ?? WINDOW
+  const tag = mv.simulated ? ' (simulato)' : ''
   const cur = mv.currency
   const lines = []
   const fallbackSources = metric => {
@@ -60,7 +64,7 @@ export function buildReport(ctx, { asOf }) {
   }
   const metricLine = (section, metric, text) => {
     const m = mv.metrics[metric]
-    lines.push({ section, kind: 'metrica', metric, windowDays: WINDOW, value: m.value, sources: fallbackSources(metric), text })
+    lines.push({ section, kind: 'metrica', metric, windowDays: win, value: m.value, sources: fallbackSources(metric), text })
   }
 
   for (const metric of Object.keys(LABELS)) {
@@ -68,11 +72,11 @@ export function buildReport(ctx, { asOf }) {
     const prev = mv.previous[metric]?.value
     // La valuta è quella delle voci della metrica; il rapporto non converte, e valute diverse danno N/D.
     const ccy = m.currency ?? cur
-    const trend = m.value !== ND && typeof prev === 'number' ? ` (30 giorni prima: ${fmt(prev, MONEY.has(metric), mv.previous[metric]?.currency ?? ccy)})` : ''
+    const trend = m.value !== ND && typeof prev === 'number' ? ` (${win} giorni prima: ${fmt(prev, MONEY.has(metric), mv.previous[metric]?.currency ?? ccy)})` : ''
     const why = !m.missing ? 'nessun dato' : /^(dati fermi|valute diverse|nessun saldo)/.test(m.missing) ? m.missing : `fonte non collegata o in errore (${m.missing})`
     const missing = m.value === ND ? ` — ${why}` : ''
     if (metric === 'ownerPayments' && m.value === 0) continue
-    metricLine('fatturato', metric, `${LABELS[metric]} ultimi ${WINDOW} giorni: ${fmt(m.value, MONEY.has(metric), ccy)}${trend}${missing}`)
+    metricLine('fatturato', metric, `${LABELS[metric]}${tag} ultimi ${win} giorni: ${fmt(m.value, MONEY.has(metric), ccy)}${trend}${missing}`)
   }
 
   const { mandate, status, hash, version, signed } = loadMandate(ctx)
@@ -85,7 +89,7 @@ export function buildReport(ctx, { asOf }) {
       continue
     }
     const pct = typeof m.value === 'number' && o.target ? ` (${Math.round((m.value / o.target) * 100)}% dell'obiettivo)` : ''
-    metricLine('obiettivi', o.metric, `${o.label} entro ${o.deadline}: oggi ${fmt(m.value, MONEY.has(o.metric), cur)} su ${WINDOW} giorni contro ${o.target}${pct}`)
+    metricLine('obiettivi', o.metric, `${o.label} entro ${o.deadline}: oggi${tag} ${fmt(m.value, MONEY.has(o.metric), cur)} su ${win} giorni contro ${o.target}${pct}`)
   }
 
   const since = minusDays(asOf, WINDOW)

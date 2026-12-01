@@ -17,6 +17,7 @@ import { addDays, CORE_METRICS, metricsView } from './metrics.mjs'
 import { addOwnerItem, ownerApproved, ownerItems } from './owner.mjs'
 import { ownerFingerprint } from './owner-key.mjs'
 import { buildReport } from './report.mjs'
+import { simMetric, simView } from './simview.mjs'
 import { readReviewState, reviewPublished, reviewStrategy } from './review.mjs'
 import { syncSources } from './sources.mjs'
 import { addTask, closeTask, listTasks } from './tasks.mjs'
@@ -35,6 +36,9 @@ export function cycleState(ctx) {
 
 /** Valore vero di una metrica attesa, misurato alla data di verifica. */
 export function measure(ctx, metric, { asOf, windowDays = WINDOW }) {
+  // Azienda simulata: i numeri vengono dal simulatore, mai dalle fonti.
+  const sim = simMetric(ctx, metric, asOf)
+  if (sim) return sim
   if (metric === 'fontiCollegate') {
     const mv = metricsView(ctx, { asOf, windowDays })
     return { value: CORE_METRICS.filter(m => !mv.metrics[m].missing).length, sources: ['fonti.json'] }
@@ -44,7 +48,10 @@ export function measure(ctx, metric, { asOf, windowDays = WINDOW }) {
   return m ? { value: m.value, sources: m.sources } : { value: ND, sources: [] }
 }
 
-function buildView(ctx, asOf, mandate) {
+/** La vista su cui decide il motore. Anche il comando `vista` la mostra alla sessione. */
+export function buildView(ctx, asOf, mandate) {
+  const sim = simView(ctx, asOf)
+  if (sim) return { ...sim, monthBudgetLeftEur: mandate ? round2(mandate.budget.monthlyEur - monthSpentEur(ctx, asOf)) : ND }
   const claims = claimCounts(ctx)
   return viewFromMetrics(metricsView(ctx, { asOf, windowDays: WINDOW }), {
     claimsUnverified: claims.unverified,
@@ -108,7 +115,8 @@ const PHASE_RUN = {
       out.decided.push(d.id)
     }
     // Gemello digitale: si ricalibra ogni 30 giorni sui dati reali e prevede i ricavi della prossima finestra.
-    if (typeof view.revenue === 'number') {
+    // Il gemello si calibra sui dati veri: un mondo simulato non lo addestra.
+    if (typeof view.revenue === 'number' && ctx.kind !== 'simulata') {
       const params = twinParams(ctx)
       if (!params || params.calibratedOn <= addDays(asOf, -30)) calibrateTwin(ctx, { asOf })
       if (twinStatus(ctx) !== 'inaffidabile') predict(ctx, { decisionId: `previsione:${asOf}`, metric: 'revenue', horizonDays: WINDOW, runs: 200, asOf, dueOn: addDays(asOf, WINDOW) })

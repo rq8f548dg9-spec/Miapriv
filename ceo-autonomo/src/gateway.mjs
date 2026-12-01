@@ -19,6 +19,7 @@ import { checkText } from './claims.mjs'
 import { canContact } from './consent.mjs'
 import { updateDecision } from './decisions.mjs'
 import { covers, loadMandate } from './mandate.mjs'
+import { assertOpen, markHandled } from './messages.mjs'
 import { addOwnerItem, ownerItems, paymentInstruction } from './owner.mjs'
 import { addTask } from './tasks.mjs'
 import { Refusal, sha256 } from './util.mjs'
@@ -47,8 +48,18 @@ function channelConfigured(ctx, channel) {
   return Boolean(ctx.read('canali.json', { channels: {} }).channels[channel]?.connector)
 }
 
-/** Un'azione esterna. Restituisce { status: 'in-invio' | 'pronta' | 'bloccata', reasons }. */
+/**
+ * Un'azione esterna. Restituisce { status: 'in-invio' | 'pronta' | 'bloccata', reasons }.
+ * Con il campo `messaggio` è la risposta a un messaggio in arrivo: una sola per messaggio.
+ */
 export function act(ctx, action, { asOf }) {
+  if (action?.messaggio !== undefined) assertOpen(ctx, action.messaggio)
+  const r = actOnce(ctx, action, { asOf })
+  if (action.messaggio !== undefined && r.status !== 'bloccata') markHandled(ctx, action.messaggio, { asOf, how: `risposta ${r.status}`, ref: r.id ?? r.task ?? null })
+  return r
+}
+
+function actOnce(ctx, action, { asOf }) {
   if (!action || PAYMENT_WORDS.test(String(action.type)) || action.amountCents !== undefined) {
     throw new Refusal('i pagamenti li esegue solo il proprietario: preparare un\'istruzione di pagamento', 'pagamento')
   }

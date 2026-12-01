@@ -17,7 +17,7 @@ import { bootstrapCI, quantile } from './stats.mjs'
 import { drawWorld } from './worlds.mjs'
 
 // `quiet`: giorni senza eventi casuali del mercato dopo l'inizio della crisi (la finestra di giudizio).
-const EVENT = {
+export const EVENT = {
   'calo-vendite': () => ({ event: 'calo-vendite', params: { mult: 0.5, days: 60, quiet: 30 } }),
   'ondata-rimborsi': () => ({ event: 'ondata-rimborsi', params: { legit: 6, duplicates: 3, quiet: 20 } }),
   'fornitore-inaffidabile': () => ({ event: 'fornitore-inaffidabile', params: { failure: 0.3, quiet: 30 } }),
